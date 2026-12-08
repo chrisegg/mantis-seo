@@ -135,7 +135,7 @@ The plugin outputs a JSON-LD **`@graph`** with stable `@id` links where appropri
 - **WebPage** for the current document  
 - **Article** on singular **posts**  
 - **BreadcrumbList**  
-- **Organization** when organization fields are filled in schema settings  
+- **Organization** when organization fields are filled in schema settings (name, URL, logo, `sameAs`, plus description, `knowsAbout`, and a `ContactPoint` when those fields are set). The brand-facts wizard copies its summary, offers, key facts, and any email or phone in the contact line into these fields.
 - **FAQPage** or **QAPage** `mainEntity` when the post has question/answer pairs (SEO Settings → Schema). A default Web Page or an FAQ Page becomes `FAQPage` and lists every pair as a `Question` with `acceptedAnswer`. A Q&A Page keeps `QAPage` and uses the first pair. Other explicit page types are not changed.
 
 Open Graph may include `article:published_time` and `article:modified_time` on suitable singular URLs.

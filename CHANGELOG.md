@@ -5,6 +5,7 @@
 ### Schema
 
 - **Questions and answers:** SEO Settings → Schema has a question and answer list. Those pairs are written into JSON-LD as `Question` / `acceptedAnswer`. A default page or an FAQ Page is output as `FAQPage`. A Q&A Page uses the first pair.
+- **Organization facts:** Schema settings include a description, a topic list (`knowsAbout`), a contact email, and a phone number. The brand-facts wizard copies its summary, offers, key facts, and any email or phone into those fields.
 
 ## 1.0.4
 

@@ -376,6 +376,8 @@ class Mantis_SEO_Settings_Page {
 			'og_default_image', 'twitter_card_type',
 			'noindex_author', 'noindex_date', 'sitemap_enabled',
 			'schema_organization_name', 'schema_organization_url', 'schema_organization_logo',
+			'schema_organization_description', 'schema_organization_knows_about',
+			'schema_organization_email', 'schema_organization_phone',
 			'schema_same_as_facebook', 'schema_same_as_instagram', 'schema_same_as_x', 'schema_same_as_linkedin',
 		);
 
@@ -464,11 +466,14 @@ class Mantis_SEO_Settings_Page {
 			'twitter_card_type',
 			'google_verify', 'bing_verify',
 			'schema_organization_name',
+			'schema_organization_description',
+			'schema_organization_knows_about',
+			'schema_organization_phone',
 		);
 
 		foreach ( $text_fields as $field ) {
 			if ( isset( $input[ $field ] ) ) {
-				if ( in_array( $field, array( 'metadesc_home', 'metadesc_post', 'metadesc_page' ), true ) ) {
+				if ( in_array( $field, array( 'metadesc_home', 'metadesc_post', 'metadesc_page', 'schema_organization_description', 'schema_organization_knows_about' ), true ) ) {
 					$sanitized[ $field ] = sanitize_textarea_field( $input[ $field ] );
 				} else {
 					$sanitized[ $field ] = sanitize_text_field( $input[ $field ] );
@@ -489,6 +494,13 @@ class Mantis_SEO_Settings_Page {
 			if ( isset( $input[ $field ] ) ) {
 				$sanitized[ $field ] = esc_url_raw( $input[ $field ] );
 			}
+		}
+
+		if ( isset( $input['schema_organization_email'] ) ) {
+			$sanitized['schema_organization_email'] = Mantis_SEO_Schema::clean_email( $input['schema_organization_email'] );
+		}
+		if ( isset( $sanitized['schema_organization_phone'] ) ) {
+			$sanitized['schema_organization_phone'] = Mantis_SEO_Schema::clean_phone( $sanitized['schema_organization_phone'] );
 		}
 
 		if ( isset( $sanitized['twitter_card_type'] ) && ! in_array( $sanitized['twitter_card_type'], array( 'summary', 'summary_large_image' ), true ) ) {
@@ -973,6 +985,28 @@ class Mantis_SEO_Settings_Page {
 									<button type="button" class="button mantis-media-upload" data-target="#mantis_schema_org_logo" aria-label="<?php esc_attr_e( 'Select image from media library', 'mantis-seo' ); ?>"><?php esc_html_e( 'Upload / Select', 'mantis-seo' ); ?></button>
 									<span class="mantis-image-preview" data-for="#mantis_schema_org_logo"></span>
 								</td>
+							</tr>
+							<tr>
+								<th><label for="mantis_schema_org_description"><?php esc_html_e( 'Description', 'mantis-seo' ); ?></label></th>
+								<td>
+									<textarea id="mantis_schema_org_description" name="mantis_settings[schema_organization_description]" class="large-text" rows="3"><?php echo esc_textarea( $settings['schema_organization_description'] ?? '' ); ?></textarea>
+									<p class="description"><?php esc_html_e( 'One or two sentences an answer engine can quote about the organization. The brand-facts wizard fills this from “What you are”.', 'mantis-seo' ); ?></p>
+								</td>
+							</tr>
+							<tr>
+								<th><label for="mantis_schema_org_knows"><?php esc_html_e( 'Topics', 'mantis-seo' ); ?></label></th>
+								<td>
+									<textarea id="mantis_schema_org_knows" name="mantis_settings[schema_organization_knows_about]" class="large-text" rows="4"><?php echo esc_textarea( $settings['schema_organization_knows_about'] ?? '' ); ?></textarea>
+									<p class="description"><?php esc_html_e( 'One product, service, or fact per line. Written as schema.org knowsAbout. The brand-facts wizard fills this from offers and key facts.', 'mantis-seo' ); ?></p>
+								</td>
+							</tr>
+							<tr>
+								<th><label for="mantis_schema_org_email"><?php esc_html_e( 'Contact email', 'mantis-seo' ); ?></label></th>
+								<td><input type="email" id="mantis_schema_org_email" name="mantis_settings[schema_organization_email]" value="<?php echo esc_attr( $settings['schema_organization_email'] ?? '' ); ?>" class="large-text" /></td>
+							</tr>
+							<tr>
+								<th><label for="mantis_schema_org_phone"><?php esc_html_e( 'Contact phone', 'mantis-seo' ); ?></label></th>
+								<td><input type="text" id="mantis_schema_org_phone" name="mantis_settings[schema_organization_phone]" value="<?php echo esc_attr( $settings['schema_organization_phone'] ?? '' ); ?>" class="large-text" /></td>
 							</tr>
 							<tr>
 								<th><label><?php esc_html_e( 'Social Profiles', 'mantis-seo' ); ?></label></th>

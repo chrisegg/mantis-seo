@@ -154,7 +154,117 @@ class Mantis_SEO_Schema {
 		if ( ! empty( $same_as ) ) {
 			$org['sameAs'] = $same_as;
 		}
+		return self::append_organization_facts( $org, $settings );
+	}
+
+	/**
+	 * Add description, topics, and a contact point from organization settings.
+	 *
+	 * @param array $org      Organization node.
+	 * @param array $settings Plugin settings.
+	 * @return array
+	 */
+	public static function append_organization_facts( array $org, array $settings ) {
+		$description = isset( $settings['schema_organization_description'] ) ? self::plain_faq_text( $settings['schema_organization_description'], 600 ) : '';
+		if ( '' !== $description ) {
+			$org['description'] = $description;
+		}
+
+		$topics = self::topics_from_lines( isset( $settings['schema_organization_knows_about'] ) ? $settings['schema_organization_knows_about'] : '' );
+		if ( ! empty( $topics ) ) {
+			$org['knowsAbout'] = $topics;
+		}
+
+		$email = self::clean_email( isset( $settings['schema_organization_email'] ) ? $settings['schema_organization_email'] : '' );
+		$phone = isset( $settings['schema_organization_phone'] ) ? self::clean_phone( $settings['schema_organization_phone'] ) : '';
+		if ( '' !== $email || '' !== $phone ) {
+			$point = array(
+				'@type'       => 'ContactPoint',
+				'contactType' => 'customer support',
+			);
+			if ( '' !== $email ) {
+				$point['email'] = $email;
+			}
+			if ( '' !== $phone ) {
+				$point['telephone'] = $phone;
+			}
+			$org['contactPoint'] = $point;
+		}
+
 		return $org;
+	}
+
+	/**
+	 * One topic per line, bullets stripped.
+	 *
+	 * @param string $text Raw textarea.
+	 * @return string[]
+	 */
+	public static function topics_from_lines( $text ) {
+		$lines = preg_split( '/\r\n|\r|\n/', (string) $text );
+		if ( ! is_array( $lines ) ) {
+			return array();
+		}
+		$out = array();
+		foreach ( $lines as $line ) {
+			$line = self::plain_faq_text( ltrim( (string) $line, "•\-*–— \t" ), 160 );
+			if ( '' === $line ) {
+				continue;
+			}
+			$out[] = $line;
+			if ( count( $out ) >= 20 ) {
+				break;
+			}
+		}
+		return $out;
+	}
+
+	/**
+	 * Pull an email and a phone number out of a free-text contact line.
+	 *
+	 * @param string $text Contact text.
+	 * @return array{email:string, phone:string}
+	 */
+	public static function contact_from_text( $text ) {
+		$text  = (string) $text;
+		$email = '';
+		if ( preg_match( '/[A-Z0-9._%+\-]+@[A-Z0-9.\-]+\.[A-Z]{2,}/i', $text, $match ) ) {
+			$email = self::clean_email( $match[0] );
+		}
+		$phone = '';
+		if ( preg_match( '/\+?[0-9][0-9().\-\s]{6,}[0-9]/', $text, $match ) ) {
+			$phone = self::clean_phone( $match[0] );
+		}
+		return array(
+			'email' => $email,
+			'phone' => $phone,
+		);
+	}
+
+	/**
+	 * @param mixed $email Raw email.
+	 * @return string
+	 */
+	public static function clean_email( $email ) {
+		$email = trim( (string) $email );
+		if ( function_exists( 'sanitize_email' ) ) {
+			return sanitize_email( $email );
+		}
+		$valid = filter_var( $email, FILTER_VALIDATE_EMAIL );
+		return is_string( $valid ) ? $valid : '';
+	}
+
+	/**
+	 * @param mixed $phone Raw phone.
+	 * @return string
+	 */
+	public static function clean_phone( $phone ) {
+		$phone = trim( (string) preg_replace( '/[^\d+.()\-\s]/', '', (string) $phone ) );
+		$phone = trim( (string) preg_replace( '/\s+/', ' ', $phone ) );
+		if ( function_exists( 'mb_substr' ) ) {
+			return mb_substr( $phone, 0, 40 );
+		}
+		return substr( $phone, 0, 40 );
 	}
 
 	/**

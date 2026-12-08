@@ -20,7 +20,7 @@
 
 ### Structured data (JSON-LD)
 
-- **`@graph`** output with linked `@id`s: **WebSite** (with `SearchAction`), **WebPage**, **Article** (for the `post` post type), **BreadcrumbList**, and optional **Organization** (name, URL, logo, `sameAs` social profiles).
+- **`@graph`** output with linked `@id`s: **WebSite** (with `SearchAction`), **WebPage**, **Article** (for the `post` post type), **BreadcrumbList**, and optional **Organization** (name, URL, logo, description, topics, contact point, `sameAs` social profiles).
 - **OG** `article:published_time` / `article:modified_time` on singular URLs where appropriate.
 
 ### XML sitemaps
