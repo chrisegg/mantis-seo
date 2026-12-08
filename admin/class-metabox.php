@@ -250,6 +250,9 @@ class Mantis_SEO_Metabox {
 					echo '</p>';
 				}
 			}
+			if ( 'schema' === $tab_id ) {
+				$this->render_faq_repeater( $post );
+			}
 			echo '</div></div>';
 		}
 		echo '</div>';
@@ -400,6 +403,54 @@ class Mantis_SEO_Metabox {
 	}
 
 	/**
+	 * Question and answer rows for FAQPage / QAPage JSON-LD.
+	 *
+	 * @param WP_Post $post Post.
+	 */
+	private function render_faq_repeater( $post ) {
+		$pairs = Mantis_SEO_Schema::pairs_from_input( Mantis_SEO_Meta::get_post_meta( $post->ID, 'faq_items' ) );
+		if ( empty( $pairs ) ) {
+			$pairs = array(
+				array(
+					'question' => '',
+					'answer'   => '',
+				),
+			);
+		}
+
+		echo '<div class="mantis-faq-editor">';
+		echo '<p><strong>' . esc_html__( 'Questions and answers', 'mantis-seo' ) . '</strong></p>';
+		echo '<p class="description">' . esc_html__( 'Each pair is written into JSON-LD as a Question with an accepted answer. On a default Web Page or an FAQ Page, the page type becomes FAQ Page. On a Q&A Page, the first pair is the main question. Other page types are left unchanged.', 'mantis-seo' ) . '</p>';
+		echo '<input type="hidden" name="_mantis_faq_present" value="1" />';
+		echo '<div class="mantis-faq-list">';
+		foreach ( $pairs as $pair ) {
+			$this->render_faq_row( $pair['question'], $pair['answer'] );
+		}
+		echo '</div>';
+		echo '<p><button type="button" class="button mantis-faq-add">' . esc_html__( 'Add question', 'mantis-seo' ) . '</button></p>';
+		echo '<template class="mantis-faq-row-template">';
+		$this->render_faq_row( '', '' );
+		echo '</template>';
+		echo '</div>';
+	}
+
+	/**
+	 * One question/answer row.
+	 *
+	 * @param string $question Question text.
+	 * @param string $answer   Answer text.
+	 */
+	private function render_faq_row( $question, $answer ) {
+		echo '<div class="mantis-faq-row">';
+		echo '<label><strong>' . esc_html__( 'Question', 'mantis-seo' ) . '</strong></label>';
+		echo '<input type="text" class="large-text" name="_mantis_faq_question[]" value="' . esc_attr( $question ) . '" />';
+		echo '<label><strong>' . esc_html__( 'Answer', 'mantis-seo' ) . '</strong></label>';
+		echo '<textarea class="large-text" name="_mantis_faq_answer[]" rows="3">' . esc_textarea( $answer ) . '</textarea>';
+		echo '<button type="button" class="button-link mantis-faq-remove">' . esc_html__( 'Remove', 'mantis-seo' ) . '</button>';
+		echo '</div>';
+	}
+
+	/**
 	 * Persist SEO fields from POST (classic save or AJAX).
 	 *
 	 * @param int     $post_id       Post ID.
@@ -455,6 +506,28 @@ class Mantis_SEO_Metabox {
 					}
 				}
 				update_post_meta( $post_id, $meta_key, $value );
+			}
+		}
+
+		if ( isset( $_POST['_mantis_faq_present'] ) ) {
+			$questions = isset( $_POST['_mantis_faq_question'] ) ? wp_unslash( $_POST['_mantis_faq_question'] ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- pairs_from_input sanitizes each row.
+			$answers   = isset( $_POST['_mantis_faq_answer'] ) ? wp_unslash( $_POST['_mantis_faq_answer'] ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- pairs_from_input sanitizes each row.
+			$questions = is_array( $questions ) ? $questions : array();
+			$answers   = is_array( $answers ) ? $answers : array();
+			$items     = array();
+			$count     = max( count( $questions ), count( $answers ) );
+			for ( $i = 0; $i < $count; $i++ ) {
+				$items[] = array(
+					'question' => isset( $questions[ $i ] ) ? $questions[ $i ] : '',
+					'answer'   => isset( $answers[ $i ] ) ? $answers[ $i ] : '',
+				);
+			}
+			$clean    = Mantis_SEO_Schema::pairs_from_input( $items );
+			$meta_key = self::META_PREFIX . 'faq_items';
+			if ( empty( $clean ) ) {
+				delete_post_meta( $post_id, $meta_key );
+			} else {
+				update_post_meta( $post_id, $meta_key, wp_json_encode( $clean ) );
 			}
 		}
 

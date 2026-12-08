@@ -87,6 +87,10 @@ class Mantis_SEO_Rest_Meta {
 				'description'       => __( 'Schema.org article @type (empty = default)', 'mantis-seo' ),
 				'sanitize_callback' => array( 'Mantis_SEO_Schema_Types', 'sanitize_article_type' ),
 			),
+			'faq_items'           => array(
+				'description'       => __( 'FAQ pairs as a JSON array of {question, answer}. Emitted as FAQPage or QAPage mainEntity.', 'mantis-seo' ),
+				'sanitize_callback' => array( 'Mantis_SEO_Schema', 'sanitize_faq_items' ),
+			),
 		);
 	}
 

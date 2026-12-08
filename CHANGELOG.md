@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Schema
+
+- **Questions and answers:** SEO Settings → Schema has a question and answer list. Those pairs are written into JSON-LD as `Question` / `acceptedAnswer`. A default page or an FAQ Page is output as `FAQPage`. A Q&A Page uses the first pair.
+
 ## 1.0.4
 
 ### robots.txt

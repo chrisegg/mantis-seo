@@ -136,6 +136,7 @@ The plugin outputs a JSON-LD **`@graph`** with stable `@id` links where appropri
 - **Article** on singular **posts**  
 - **BreadcrumbList**  
 - **Organization** when organization fields are filled in schema settings  
+- **FAQPage** or **QAPage** `mainEntity` when the post has question/answer pairs (SEO Settings → Schema). A default Web Page or an FAQ Page becomes `FAQPage` and lists every pair as a `Question` with `acceptedAnswer`. A Q&A Page keeps `QAPage` and uses the first pair. Other explicit page types are not changed.
 
 Open Graph may include `article:published_time` and `article:modified_time` on suitable singular URLs.
 
@@ -281,6 +282,7 @@ Per-post SEO fields are registered with `show_in_rest` for every **public** post
 | `_mantis_twitter_image` | X image URL |
 | `_mantis_schema_page_type` | Schema.org page `@type` (empty = default; allowlisted values only) |
 | `_mantis_schema_article_type` | Schema.org article `@type` (empty = default; allowlisted values only) |
+| `_mantis_faq_items` | JSON array of `{"question","answer"}` objects. Empty clears the list. |
 
 Registration lives in `Mantis_SEO_Rest_Meta` (`includes/class-rest-meta.php`). Term SEO meta is **not** exposed via REST in this version.
 

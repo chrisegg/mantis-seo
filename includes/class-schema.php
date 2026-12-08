@@ -246,6 +246,12 @@ class Mantis_SEO_Schema {
 			$webpage['description'] = $description;
 		}
 
+		$webpage = self::apply_faq_to_webpage(
+			$webpage,
+			$page_atype,
+			self::pairs_from_input( Mantis_SEO_Meta::get_post_meta( $post->ID, 'faq_items' ) )
+		);
+
 		$nodes = array( $webpage );
 
 		if ( $emit_article ) {
@@ -332,5 +338,134 @@ class Mantis_SEO_Schema {
 			'@id'             => $breadcrumb_id,
 			'itemListElement' => $items,
 		);
+	}
+
+	/**
+	 * Maximum question/answer pairs stored on one URL.
+	 */
+	const FAQ_PAIR_LIMIT = 30;
+
+	/**
+	 * Normalize question/answer pairs from JSON, a list of rows, or empty input.
+	 *
+	 * @param mixed $value Raw meta, JSON string, or list of rows.
+	 * @return array<int, array{question:string, answer:string}>
+	 */
+	public static function pairs_from_input( $value ) {
+		if ( is_string( $value ) ) {
+			$trimmed = trim( $value );
+			if ( '' === $trimmed ) {
+				return array();
+			}
+			$decoded = json_decode( $trimmed, true );
+			$value   = is_array( $decoded ) ? $decoded : array();
+		}
+		if ( ! is_array( $value ) ) {
+			return array();
+		}
+
+		$out = array();
+		foreach ( $value as $item ) {
+			if ( ! is_array( $item ) ) {
+				continue;
+			}
+			$question = isset( $item['question'] ) ? self::plain_faq_text( $item['question'], 300 ) : '';
+			$answer   = isset( $item['answer'] ) ? self::plain_faq_text( $item['answer'], 2000 ) : '';
+			if ( '' === $question || '' === $answer ) {
+				continue;
+			}
+			$out[] = array(
+				'question' => $question,
+				'answer'   => $answer,
+			);
+			if ( count( $out ) >= self::FAQ_PAIR_LIMIT ) {
+				break;
+			}
+		}
+		return $out;
+	}
+
+	/**
+	 * REST and abilities sanitizer. Empty input is stored as an empty string.
+	 *
+	 * @param mixed $value Raw value.
+	 * @return string JSON array, or empty string when there are no pairs.
+	 */
+	public static function sanitize_faq_items( $value ) {
+		$pairs = self::pairs_from_input( $value );
+		if ( empty( $pairs ) ) {
+			return '';
+		}
+		$json = wp_json_encode( $pairs );
+		return is_string( $json ) ? $json : '';
+	}
+
+	/**
+	 * Attach Question / acceptedAnswer nodes when this URL should be an FAQ or Q&A page.
+	 *
+	 * Default WebPage and explicit FAQPage become FAQPage with every pair.
+	 * QAPage keeps that type and uses the first pair as its single main question.
+	 * Any other explicit page type is left unchanged.
+	 *
+	 * @param array  $webpage   WebPage node.
+	 * @param string $page_type Resolved page @type before FAQ promotion.
+	 * @param array  $pairs     Clean pairs.
+	 * @return array
+	 */
+	public static function apply_faq_to_webpage( array $webpage, $page_type, array $pairs ) {
+		$pairs = self::pairs_from_input( $pairs );
+		if ( empty( $pairs ) ) {
+			return $webpage;
+		}
+
+		$questions = array();
+		foreach ( $pairs as $pair ) {
+			$questions[] = array(
+				'@type'          => 'Question',
+				'name'           => $pair['question'],
+				'acceptedAnswer' => array(
+					'@type' => 'Answer',
+					'text'  => $pair['answer'],
+				),
+			);
+		}
+
+		if ( 'QAPage' === $page_type ) {
+			$webpage['mainEntity'] = $questions[0];
+			return $webpage;
+		}
+
+		if ( in_array( $page_type, array( 'FAQPage', 'WebPage' ), true ) ) {
+			$webpage['@type']      = 'FAQPage';
+			$webpage['mainEntity'] = $questions;
+		}
+
+		return $webpage;
+	}
+
+	/**
+	 * Collapse a question or answer to plain text.
+	 *
+	 * @param mixed $value Raw value.
+	 * @param int   $limit Max characters.
+	 * @return string
+	 */
+	private static function plain_faq_text( $value, $limit ) {
+		$text = is_string( $value ) ? $value : '';
+		if ( function_exists( 'wp_strip_all_tags' ) ) {
+			$text = wp_strip_all_tags( $text );
+		} else {
+			$text = strip_tags( $text );
+		}
+		$text = html_entity_decode( $text, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+		$text = preg_replace( '/\s+/u', ' ', $text );
+		$text = trim( (string) $text );
+		if ( '' === $text ) {
+			return '';
+		}
+		if ( function_exists( 'mb_substr' ) ) {
+			return mb_substr( $text, 0, $limit );
+		}
+		return substr( $text, 0, $limit );
 	}
 }

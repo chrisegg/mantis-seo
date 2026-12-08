@@ -653,7 +653,7 @@ class Mantis_SEO_Abilities {
 				continue;
 			}
 
-			if ( in_array( $key, array( 'schema_page_type', 'schema_article_type' ), true ) && '' === $value ) {
+			if ( in_array( $key, array( 'schema_page_type', 'schema_article_type', 'faq_items' ), true ) && '' === $value ) {
 				delete_post_meta( $post->ID, $meta_key );
 				$updated[] = $key;
 				continue;
