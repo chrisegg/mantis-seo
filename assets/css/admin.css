@@ -1082,6 +1082,11 @@ body.mantis-seo_page_mantis-redirects .mantis-seo-app .notice {
 	color: var(--mantis-accent);
 }
 
+.mantis-ai-page-pick-list .large-text {
+	width: 100%;
+	margin: 0 0 0.75rem;
+}
+
 #mantis-import-form {
 	display: flex;
 	align-items: center;

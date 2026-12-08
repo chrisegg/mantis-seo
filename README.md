@@ -31,7 +31,7 @@
 
 ### AI / GEO
 
-- **`/llms.txt`** curated Markdown map for AI assistants (optional **`/llms-full.txt`** dump).
+- **`/llms.txt`** curated Markdown map for AI assistants (optional **`/llms-full.txt`** dump), with a one-line answer and updated date per link, plus recent posts.
 - **AI crawler policies** in `robots.txt` (allow/block/inherit per bot: OpenAI, Anthropic, Perplexity, Google-Extended, and more).
 - **Brand facts wizard** creates a citation-ready page and links it first in `llms.txt`.
 

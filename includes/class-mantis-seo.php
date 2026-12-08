@@ -178,6 +178,9 @@ class Mantis_SEO_Main {
 		} else {
 			$merged['ai_llms_page_ids'] = array();
 		}
+		$merged['ai_llms_page_notes'] = self::sanitize_llms_page_notes(
+			isset( $merged['ai_llms_page_notes'] ) ? $merged['ai_llms_page_notes'] : array()
+		);
 		$merged['ai_page_id'] = absint( $merged['ai_page_id'] ?? 0 );
 		$merged['mcp_abilities'] = Mantis_SEO_Abilities::sanitize_tool_flags(
 			isset( $merged['mcp_abilities'] ) ? $merged['mcp_abilities'] : array()
@@ -230,6 +233,7 @@ class Mantis_SEO_Main {
 			'ai_llms_summary'           => '',
 			'ai_llms_extra_links'       => '',
 			'ai_llms_page_ids'          => array(),
+			'ai_llms_page_notes'        => array(),
 			'ai_page_id'                => 0,
 			'ai_robots_enabled'         => true,
 			'robots_custom_rules'       => '',
@@ -242,6 +246,32 @@ class Mantis_SEO_Main {
 				'settings-get'    => false,
 			),
 		);
+	}
+
+	/**
+	 * Keep non-empty one-line notes keyed by page ID.
+	 *
+	 * @param mixed $notes Raw notes.
+	 * @return array<int, string>
+	 */
+	public static function sanitize_llms_page_notes( $notes ) {
+		if ( ! is_array( $notes ) ) {
+			return array();
+		}
+		$clean = array();
+		foreach ( $notes as $id => $note ) {
+			$id   = absint( $id );
+			$note = sanitize_text_field( (string) $note );
+			if ( function_exists( 'mb_substr' ) ) {
+				$note = mb_substr( $note, 0, 200 );
+			} else {
+				$note = substr( $note, 0, 200 );
+			}
+			if ( $id && '' !== $note ) {
+				$clean[ $id ] = $note;
+			}
+		}
+		return $clean;
 	}
 
 	/**

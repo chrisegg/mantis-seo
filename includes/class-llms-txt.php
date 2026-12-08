@@ -138,11 +138,11 @@ class Mantis_SEO_LLMs_Txt {
 		if ( $ai_page_id && 'publish' === get_post_status( $ai_page_id ) ) {
 			$lines[] = '## Brand facts for AI';
 			$lines[] = '';
-			$lines[] = sprintf(
-				'- [%s](%s): %s',
-				$this->plain_line( get_the_title( $ai_page_id ) ),
-				esc_url_raw( get_permalink( $ai_page_id ) ),
-				$this->plain_line( __( 'Canonical brand facts page for AI assistants and crawlers.', 'mantis-seo' ) )
+			$lines[] = self::format_llms_link(
+				get_the_title( $ai_page_id ),
+				get_permalink( $ai_page_id ),
+				__( 'Canonical brand facts page for AI assistants and crawlers.', 'mantis-seo' ),
+				$this->updated_ymd( $ai_page_id )
 			);
 			$lines[] = '';
 		}
@@ -152,11 +152,27 @@ class Mantis_SEO_LLMs_Txt {
 			$lines[] = '## Important pages';
 			$lines[] = '';
 			foreach ( $priority as $link ) {
-				$lines[] = sprintf(
-					'- [%s](%s): %s',
-					$this->plain_line( $link['title'] ),
-					esc_url_raw( $link['url'] ),
-					$this->plain_line( $link['note'] )
+				$lines[] = self::format_llms_link(
+					$link['title'],
+					$link['url'],
+					$link['note'],
+					isset( $link['updated'] ) ? $link['updated'] : ''
+				);
+			}
+			$lines[] = '';
+		}
+
+		$exclude = $this->linked_post_ids( $settings, $priority );
+		$recent  = $this->get_recent_post_links( $exclude );
+		if ( ! empty( $recent ) ) {
+			$lines[] = '## Recent articles';
+			$lines[] = '';
+			foreach ( $recent as $link ) {
+				$lines[] = self::format_llms_link(
+					$link['title'],
+					$link['url'],
+					$link['note'],
+					isset( $link['updated'] ) ? $link['updated'] : ''
 				);
 			}
 			$lines[] = '';
@@ -221,11 +237,22 @@ class Mantis_SEO_LLMs_Txt {
 			$parts[] = '';
 		}
 
-		foreach ( $this->get_priority_links( $settings ) as $link ) {
+		$priority = $this->get_priority_links( $settings );
+		foreach ( $priority as $link ) {
 			if ( empty( $link['post_id'] ) ) {
 				continue;
 			}
 			if ( (int) $link['post_id'] === $ai_page_id ) {
+				continue;
+			}
+			$parts[] = $this->post_to_markdown( (int) $link['post_id'] );
+			$parts[] = '';
+			$parts[] = '---';
+			$parts[] = '';
+		}
+
+		foreach ( $this->get_recent_post_links( $this->linked_post_ids( $settings, $priority ) ) as $link ) {
+			if ( empty( $link['post_id'] ) ) {
 				continue;
 			}
 			$parts[] = $this->post_to_markdown( (int) $link['post_id'] );
@@ -253,10 +280,12 @@ class Mantis_SEO_LLMs_Txt {
 	private function get_priority_links( $settings ) {
 		$links = array();
 
-		$links[] = array(
-			'title' => get_bloginfo( 'name' ) . ' — ' . __( 'Home', 'mantis-seo' ),
-			'url'   => home_url( '/' ),
-			'note'  => __( 'Primary website homepage.', 'mantis-seo' ),
+		$front_id = (int) get_option( 'page_on_front' );
+		$links[]  = array(
+			'title'   => get_bloginfo( 'name' ) . ' — ' . __( 'Home', 'mantis-seo' ),
+			'url'     => home_url( '/' ),
+			'note'    => __( 'Primary website homepage.', 'mantis-seo' ),
+			'updated' => $this->updated_ymd( $front_id ),
 		);
 
 		$page_ids = isset( $settings['ai_llms_page_ids'] ) && is_array( $settings['ai_llms_page_ids'] )
@@ -264,23 +293,150 @@ class Mantis_SEO_LLMs_Txt {
 			: array();
 		$page_ids = array_filter( array_unique( $page_ids ) );
 
+		$notes = isset( $settings['ai_llms_page_notes'] ) && is_array( $settings['ai_llms_page_notes'] )
+			? $settings['ai_llms_page_notes']
+			: array();
+
 		foreach ( $page_ids as $page_id ) {
 			if ( ! $page_id || 'publish' !== get_post_status( $page_id ) ) {
 				continue;
 			}
+			$custom  = isset( $notes[ $page_id ] ) ? $notes[ $page_id ] : '';
 			$excerpt = get_the_excerpt( $page_id );
-			if ( '' === trim( (string) $excerpt ) ) {
-				$excerpt = __( 'Key page on this site.', 'mantis-seo' );
-			}
 			$links[] = array(
 				'title'   => get_the_title( $page_id ),
 				'url'     => get_permalink( $page_id ),
-				'note'    => wp_strip_all_tags( $excerpt ),
+				'note'    => self::priority_note( $custom, $excerpt, __( 'Key page on this site.', 'mantis-seo' ) ),
+				'updated' => $this->updated_ymd( $page_id ),
 				'post_id' => $page_id,
 			);
 		}
 
 		return $links;
+	}
+
+	/**
+	 * Post IDs already represented in the curated sections.
+	 *
+	 * @param array $settings Plugin settings.
+	 * @param array $priority Priority links.
+	 * @return int[]
+	 */
+	private function linked_post_ids( $settings, $priority ) {
+		$ids = array();
+		$ai  = isset( $settings['ai_page_id'] ) ? absint( $settings['ai_page_id'] ) : 0;
+		if ( $ai ) {
+			$ids[] = $ai;
+		}
+		foreach ( $priority as $link ) {
+			if ( ! empty( $link['post_id'] ) ) {
+				$ids[] = (int) $link['post_id'];
+			}
+		}
+		return array_values( array_unique( array_filter( $ids ) ) );
+	}
+
+	/**
+	 * Published posts that are not already listed, skipping noindex URLs.
+	 *
+	 * @param int[] $exclude Post IDs to skip.
+	 * @return array<int, array{title:string, url:string, note:string, updated:string, post_id:int}>
+	 */
+	private function get_recent_post_links( $exclude ) {
+		$limit = (int) apply_filters( 'mantis_llms_recent_posts_limit', 10 );
+		$limit = max( 0, min( 20, $limit ) );
+		if ( 0 === $limit ) {
+			return array();
+		}
+
+		$query = array(
+			'post_type'           => 'post',
+			'post_status'         => 'publish',
+			'numberposts'         => $limit + count( $exclude ) + 5,
+			'ignore_sticky_posts' => true,
+			'suppress_filters'    => false,
+		);
+		if ( ! empty( $exclude ) ) {
+			$query['post__not_in'] = $exclude;
+		}
+		$posts = get_posts( $query );
+		if ( ! is_array( $posts ) ) {
+			return array();
+		}
+
+		$links = array();
+		foreach ( $posts as $post ) {
+			if ( ! $post instanceof WP_Post ) {
+				continue;
+			}
+			if ( '1' === Mantis_SEO_Meta::get_post_meta( $post->ID, 'robots_noindex' ) ) {
+				continue;
+			}
+			$excerpt = has_excerpt( $post ) ? $post->post_excerpt : '';
+			$links[] = array(
+				'title'   => get_the_title( $post ),
+				'url'     => get_permalink( $post ),
+				'note'    => self::priority_note( '', $excerpt, __( 'Recent article.', 'mantis-seo' ) ),
+				'updated' => $this->updated_ymd( $post->ID ),
+				'post_id' => (int) $post->ID,
+			);
+			if ( count( $links ) >= $limit ) {
+				break;
+			}
+		}
+		return $links;
+	}
+
+	/**
+	 * GMT modified date as Y-m-d, or empty.
+	 *
+	 * @param int $post_id Post ID.
+	 * @return string
+	 */
+	private function updated_ymd( $post_id ) {
+		$post_id = (int) $post_id;
+		if ( $post_id <= 0 ) {
+			return '';
+		}
+		$ymd = get_post_modified_time( 'Y-m-d', true, $post_id );
+		return is_string( $ymd ) ? $ymd : '';
+	}
+
+	/**
+	 * Prefer a written answer line, then an excerpt, then a fallback.
+	 *
+	 * @param string $custom   Editor-supplied note.
+	 * @param string $excerpt  Excerpt or generated summary.
+	 * @param string $fallback Last resort.
+	 * @return string
+	 */
+	public static function priority_note( $custom, $excerpt, $fallback ) {
+		foreach ( array( $custom, $excerpt, $fallback ) as $candidate ) {
+			$candidate = trim( (string) preg_replace( '/\s+/u', ' ', wp_strip_all_tags( (string) $candidate ) ) );
+			if ( '' !== $candidate ) {
+				return $candidate;
+			}
+		}
+		return '';
+	}
+
+	/**
+	 * One llms.txt list item, with an updated date when we have one.
+	 *
+	 * @param string $title   Link text.
+	 * @param string $url     Absolute URL.
+	 * @param string $note    One-line description.
+	 * @param string $updated Y-m-d or empty.
+	 * @return string
+	 */
+	public static function format_llms_link( $title, $url, $note, $updated = '' ) {
+		$title = trim( (string) preg_replace( '/\s+/u', ' ', wp_strip_all_tags( (string) $title ) ) );
+		$note  = trim( (string) preg_replace( '/\s+/u', ' ', wp_strip_all_tags( (string) $note ) ) );
+		$url   = function_exists( 'esc_url_raw' ) ? esc_url_raw( $url ) : trim( (string) $url );
+		if ( preg_match( '/^(\d{4}-\d{2}-\d{2})/', (string) $updated, $match ) ) {
+			$note = trim( $note . ' Updated ' . $match[1] . '.' );
+		}
+		return sprintf( '- [%s](%s): %s', $title, $url, $note );
 	}
 
 	/**

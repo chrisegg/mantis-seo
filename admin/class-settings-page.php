@@ -570,6 +570,10 @@ class Mantis_SEO_Settings_Page {
 			$sanitized['ai_llms_page_ids'] = array();
 		}
 
+		$sanitized['ai_llms_page_notes'] = Mantis_SEO_Main::sanitize_llms_page_notes(
+			isset( $input['ai_llms_page_notes'] ) ? $input['ai_llms_page_notes'] : array()
+		);
+
 		if ( isset( $input['ai_bot_policies'] ) && is_array( $input['ai_bot_policies'] ) ) {
 			$sanitized['ai_bot_policies'] = Mantis_SEO_AI_Bots::sanitize_policies( $input['ai_bot_policies'] );
 		} else {
@@ -1288,13 +1292,14 @@ class Mantis_SEO_Settings_Page {
 						</p>
 						<p>
 							<strong><?php esc_html_e( 'Priority pages in llms.txt', 'mantis-seo' ); ?></strong><br />
-							<span class="description"><?php esc_html_e( 'Homepage is always included. Select additional published pages (About, Pricing, FAQ, etc.).', 'mantis-seo' ); ?></span>
+							<span class="description"><?php esc_html_e( 'Homepage is always included. Select additional published pages. The sentence under a page is what llms.txt says that URL answers. Each line includes the date the page was last updated. Up to 10 recent posts are listed on their own.', 'mantis-seo' ); ?></span>
 						</p>
 						<ul class="mantis-sitemap-type-list mantis-ai-page-pick-list" role="list">
 							<?php foreach ( $pages as $page ) : ?>
 								<?php
-								$pid = (int) $page->ID;
-								$on  = in_array( $pid, array_map( 'absint', $llms_pages ), true );
+								$pid  = (int) $page->ID;
+								$on   = in_array( $pid, array_map( 'absint', $llms_pages ), true );
+								$note = ( isset( $settings['ai_llms_page_notes'][ $pid ] ) ) ? $settings['ai_llms_page_notes'][ $pid ] : '';
 								?>
 								<li class="mantis-sitemap-type-list__item">
 									<label class="mantis-toggle-row" for="mantis_ai_llms_page_<?php echo esc_attr( (string) $pid ); ?>">
@@ -1306,6 +1311,7 @@ class Mantis_SEO_Settings_Page {
 											<span class="mantis-toggle__track" aria-hidden="true"></span>
 										</span>
 									</label>
+									<input type="text" class="large-text" name="mantis_settings[ai_llms_page_notes][<?php echo esc_attr( (string) $pid ); ?>]" value="<?php echo esc_attr( $note ); ?>" placeholder="<?php esc_attr_e( 'What this page answers, in one sentence', 'mantis-seo' ); ?>" />
 								</li>
 							<?php endforeach; ?>
 							<?php if ( empty( $pages ) ) : ?>

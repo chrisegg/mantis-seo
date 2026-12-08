@@ -166,8 +166,10 @@ When enabled, Mantis serves:
 
 | URL | Role |
 |-----|------|
-| `/llms.txt` | Short curated Markdown map (site summary, brand-facts page, priority pages, optional extra links) |
-| `/llms-full.txt` | Optional longer Markdown dump of the facts page and selected priority pages |
+| `/llms.txt` | Short curated Markdown map (site summary, brand-facts page, priority pages, recent articles, optional extra links). Each link can include a one-line answer and an `Updated YYYY-MM-DD` date. |
+| `/llms-full.txt` | Optional longer Markdown dump of the facts page, selected priority pages, and the recent articles |
+
+The sentence under each priority page on the **AI / GEO** tab is that URL’s answer line. If it is empty, Mantis uses the page excerpt. Recent articles are published posts that are not already linked and are not marked noindex, capped at 10. The `mantis_llms_recent_posts_limit` filter accepts 0–20.
 
 `robots.txt` can include a comment pointing at `/llms.txt`. After enabling, save **Permalinks** once if the URLs 404.
 
