@@ -167,7 +167,9 @@ class Mantis_SEO_Main {
 				$merged[ $key ] = $defaults[ $key ];
 			}
 		}
-		$merged['schema_type_defaults'] = Mantis_SEO_Schema_Types::merge_settings_defaults(
+		// Keep every saved post type. Merging against get_post_types() here would
+		// drop custom types that are not registered yet, and the cache would keep that gap.
+		$merged['schema_type_defaults'] = Mantis_SEO_Schema_Types::sanitize_saved_rows(
 			isset( $merged['schema_type_defaults'] ) && is_array( $merged['schema_type_defaults'] ) ? $merged['schema_type_defaults'] : array()
 		);
 		$merged['ai_bot_policies'] = Mantis_SEO_AI_Bots::merge_policies(

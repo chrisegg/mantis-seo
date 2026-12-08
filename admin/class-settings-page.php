@@ -534,15 +534,14 @@ class Mantis_SEO_Settings_Page {
 			}
 		}
 
+		$prev = get_option( 'mantis_settings', array() );
+		$previous_schema = ( is_array( $prev ) && isset( $prev['schema_type_defaults'] ) && is_array( $prev['schema_type_defaults'] ) )
+			? $prev['schema_type_defaults']
+			: array();
 		if ( isset( $input['schema_type_defaults'] ) && is_array( $input['schema_type_defaults'] ) ) {
-			$sanitized['schema_type_defaults'] = Mantis_SEO_Schema_Types::sanitize_settings_input( $input['schema_type_defaults'] );
+			$sanitized['schema_type_defaults'] = Mantis_SEO_Schema_Types::sanitize_settings_input( $input['schema_type_defaults'], $previous_schema );
 		} else {
-			$prev = get_option( 'mantis_settings', array() );
-			$sanitized['schema_type_defaults'] = Mantis_SEO_Schema_Types::merge_settings_defaults(
-				( is_array( $prev ) && isset( $prev['schema_type_defaults'] ) && is_array( $prev['schema_type_defaults'] ) )
-					? $prev['schema_type_defaults']
-					: array()
-			);
+			$sanitized['schema_type_defaults'] = Mantis_SEO_Schema_Types::sanitize_saved_rows( $previous_schema );
 		}
 
 		if ( isset( $input['ai_llms_summary'] ) ) {
