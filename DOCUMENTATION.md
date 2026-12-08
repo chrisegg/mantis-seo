@@ -274,6 +274,7 @@ Per-post SEO fields are registered with `show_in_rest` for every **public** post
 | `_mantis_focus_keyword` | Focus keyword |
 | `_mantis_title` | SEO title override (empty = use global template) |
 | `_mantis_description` | Meta description override (empty = use global template) |
+| `_mantis_quotable_answer` | Short answer used as the meta description and schema description when `_mantis_description` is empty. Also used as the `llms.txt` line when that URL has no answer sentence on the AI / GEO tab. |
 | `_mantis_canonical` | Canonical URL |
 | `_mantis_robots_noindex` | `"1"` = noindex, `"0"` = index |
 | `_mantis_robots_nofollow` | `"1"` = nofollow, `"0"` = follow |

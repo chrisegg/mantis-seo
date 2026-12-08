@@ -8,6 +8,7 @@
 - **Organization facts:** Schema settings include a description, a topic list (`knowsAbout`), a contact email, and a phone number. The brand-facts wizard copies its summary, offers, key facts, and any email or phone into those fields.
 - **Author:** Singular URLs include a Person node. It uses the user’s display name, Website, and Biographical Info, plus profile URLs saved on the user profile.
 - **llms.txt:** Each priority page has a one-line “what this page answers” field. Link lines include the date the page was last updated. Up to 10 recent posts are listed, and included in `llms-full.txt`.
+- **Quotable answer:** SEO Settings → Meta has a short answer. When the meta description is empty, that answer is the meta description and the schema description. `llms.txt` uses it when the page has no answer sentence of its own.
 
 ## 1.0.4
 

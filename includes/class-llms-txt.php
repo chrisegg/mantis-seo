@@ -301,12 +301,17 @@ class Mantis_SEO_LLMs_Txt {
 			if ( ! $page_id || 'publish' !== get_post_status( $page_id ) ) {
 				continue;
 			}
-			$custom  = isset( $notes[ $page_id ] ) ? $notes[ $page_id ] : '';
-			$excerpt = get_the_excerpt( $page_id );
-			$links[] = array(
+			$custom   = isset( $notes[ $page_id ] ) ? $notes[ $page_id ] : '';
+			$quotable = Mantis_SEO_Meta::get_post_meta( $page_id, 'quotable_answer' );
+			$excerpt  = get_the_excerpt( $page_id );
+			$links[]  = array(
 				'title'   => get_the_title( $page_id ),
 				'url'     => get_permalink( $page_id ),
-				'note'    => self::priority_note( $custom, $excerpt, __( 'Key page on this site.', 'mantis-seo' ) ),
+				'note'    => self::priority_note(
+					'' !== trim( (string) $custom ) ? $custom : $quotable,
+					$excerpt,
+					__( 'Key page on this site.', 'mantis-seo' )
+				),
 				'updated' => $this->updated_ymd( $page_id ),
 				'post_id' => $page_id,
 			);
@@ -372,11 +377,12 @@ class Mantis_SEO_LLMs_Txt {
 			if ( '1' === Mantis_SEO_Meta::get_post_meta( $post->ID, 'robots_noindex' ) ) {
 				continue;
 			}
-			$excerpt = has_excerpt( $post ) ? $post->post_excerpt : '';
-			$links[] = array(
+			$excerpt  = has_excerpt( $post ) ? $post->post_excerpt : '';
+			$quotable = Mantis_SEO_Meta::get_post_meta( $post->ID, 'quotable_answer' );
+			$links[]  = array(
 				'title'   => get_the_title( $post ),
 				'url'     => get_permalink( $post ),
-				'note'    => self::priority_note( '', $excerpt, __( 'Recent article.', 'mantis-seo' ) ),
+				'note'    => self::priority_note( $quotable, $excerpt, __( 'Recent article.', 'mantis-seo' ) ),
 				'updated' => $this->updated_ymd( $post->ID ),
 				'post_id' => (int) $post->ID,
 			);

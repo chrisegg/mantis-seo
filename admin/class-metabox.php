@@ -137,9 +137,10 @@ class Mantis_SEO_Metabox {
 		$first = true;
 		$seo_title           = Mantis_SEO_Meta::get_post_meta( $post->ID, 'title' );
 		$seo_desc            = Mantis_SEO_Meta::get_post_meta( $post->ID, 'description' );
+		$quotable_answer     = Mantis_SEO_Meta::get_post_meta( $post->ID, 'quotable_answer' );
 		$metadesc_template  = $this->get_effective_default_metadesc_template( $post->post_type );
 		$preview_title_raw = ! empty( trim( (string) $seo_title ) ) ? $seo_title : $title_template;
-		$preview_desc_raw  = ! empty( trim( (string) $seo_desc ) ) ? $seo_desc : $metadesc_template;
+		$preview_desc_raw  = Mantis_SEO_Meta::choose_meta_description( $seo_desc, $quotable_answer, $metadesc_template );
 		$preview_title = Mantis_SEO_Meta::replace_vars_for_preview( $preview_title_raw, $post );
 		$preview_desc  = Mantis_SEO_Meta::replace_vars_for_preview( $preview_desc_raw, $post );
 		$preview_url   = get_permalink( $post );
@@ -197,7 +198,7 @@ class Mantis_SEO_Metabox {
 					$type       = ( 'canonical' === $key || 'og_image' === $key || 'twitter_image' === $key ) ? 'url' : 'text';
 					$input_type = 'url' === $type ? 'url' : 'text';
 					$is_image   = ( 'og_image' === $key || 'twitter_image' === $key );
-					$is_desc    = ( 'description' === $key || false !== strpos( $key, '_description' ) );
+					$is_desc    = ( 'description' === $key || 'quotable_answer' === $key || false !== strpos( $key, '_description' ) );
 					$tag        = $is_desc ? 'textarea' : 'input';
 					$rows       = $is_desc ? 4 : 2;
 					$has_vars   = in_array( $key, array( 'title', 'description', 'og_title', 'og_description', 'twitter_title', 'twitter_description' ), true );
@@ -250,6 +251,9 @@ class Mantis_SEO_Metabox {
 					}
 					if ( $has_vars ) {
 						echo '</div></div>';
+					}
+					if ( 'quotable_answer' === $key ) {
+						echo '<span class="description">' . esc_html__( 'One or two sentences an answer engine can quote. Used as the meta description and schema description when Meta Description is empty, and as the llms.txt line when that page has no answer sentence of its own.', 'mantis-seo' ) . '</span>';
 					}
 					echo '</p>';
 				}
@@ -354,6 +358,7 @@ class Mantis_SEO_Metabox {
 				'focus_keyword'   => __( 'Focus Keyword', 'mantis-seo' ),
 				'title'           => __( 'SEO Title', 'mantis-seo' ),
 				'description'     => __( 'Meta Description', 'mantis-seo' ),
+				'quotable_answer' => __( 'Quotable answer', 'mantis-seo' ),
 				'canonical'       => __( 'Canonical URL', 'mantis-seo' ),
 				'robots_noindex'  => __( 'Noindex', 'mantis-seo' ),
 				'robots_nofollow' => __( 'Nofollow', 'mantis-seo' ),
@@ -482,13 +487,13 @@ class Mantis_SEO_Metabox {
 		}
 
 		$fields = array(
-			'focus_keyword', 'title', 'description', 'canonical', 'og_title', 'og_description', 'og_image',
+			'focus_keyword', 'title', 'description', 'quotable_answer', 'canonical', 'og_title', 'og_description', 'og_image',
 			'twitter_title', 'twitter_description', 'twitter_image',
 		);
 		foreach ( $fields as $field ) {
 			$meta_key = self::META_PREFIX . $field;
 			if ( isset( $_POST[ $meta_key ] ) ) {
-				if ( in_array( $field, array( 'description', 'og_description', 'twitter_description' ), true ) ) {
+				if ( in_array( $field, array( 'description', 'quotable_answer', 'og_description', 'twitter_description' ), true ) ) {
 					$value = sanitize_textarea_field( wp_unslash( $_POST[ $meta_key ] ) );
 				} elseif ( 'canonical' === $field || strpos( $field, 'image' ) !== false ) {
 					$value = esc_url_raw( wp_unslash( $_POST[ $meta_key ] ) );
@@ -508,6 +513,10 @@ class Mantis_SEO_Metabox {
 						delete_post_meta( $post_id, $meta_key );
 						continue;
 					}
+				}
+				if ( 'quotable_answer' === $field && '' === trim( $value ) ) {
+					delete_post_meta( $post_id, $meta_key );
+					continue;
 				}
 				update_post_meta( $post_id, $meta_key, $value );
 			}

@@ -75,8 +75,16 @@
 		snippetTitle.textContent = titleResolved || '(No title)';
 
 		let descRaw = getMetaDescriptionTemplateRaw(root);
-		if (!descRaw && typeof mantisSeoMetabox !== 'undefined' && mantisSeoMetabox.defaultMetaDescriptionTemplate) {
-			descRaw = String(mantisSeoMetabox.defaultMetaDescriptionTemplate).trim();
+		const defaultDesc = (typeof mantisSeoMetabox !== 'undefined' && mantisSeoMetabox.defaultMetaDescriptionTemplate)
+			? String(mantisSeoMetabox.defaultMetaDescriptionTemplate).trim()
+			: '';
+		const quotableEl = root.querySelector('textarea[name="_mantis_quotable_answer"]');
+		const quotable = quotableEl ? quotableEl.value.trim() : '';
+		const descIsDefault = !descRaw || (defaultDesc && descRaw === defaultDesc);
+		if (descIsDefault && quotable) {
+			descRaw = quotable;
+		} else if (!descRaw && defaultDesc) {
+			descRaw = defaultDesc;
 		}
 		const descResolved = replaceVarsInString(descRaw || '', replaceVars);
 		snippetDesc.textContent = descResolved || '';

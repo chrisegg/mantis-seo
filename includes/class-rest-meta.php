@@ -43,6 +43,10 @@ class Mantis_SEO_Rest_Meta {
 				'description'       => __( 'Meta description', 'mantis-seo' ),
 				'sanitize_callback' => 'sanitize_textarea_field',
 			),
+			'quotable_answer'     => array(
+				'description'       => __( 'Quotable answer used when the meta description is empty', 'mantis-seo' ),
+				'sanitize_callback' => 'sanitize_textarea_field',
+			),
 			'canonical'           => array(
 				'description'       => __( 'Canonical URL', 'mantis-seo' ),
 				'sanitize_callback' => 'esc_url_raw',

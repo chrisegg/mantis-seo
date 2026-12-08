@@ -229,13 +229,12 @@ class Mantis_SEO_Meta {
 
 		$meta['document_title'] = $this->replace_vars( self::get_raw_title_template_for_post( $post ), $post );
 
-		$description = $this->get_post_meta( $object_id, 'description' );
-		if ( empty( $description ) ) {
-			$template   = 'post' === $post->post_type ? $settings['metadesc_post'] : $settings['metadesc_page'];
-			$meta['description'] = $this->replace_vars( $template, $post );
-		} else {
-			$meta['description'] = $description;
-		}
+		$template            = 'post' === $post->post_type ? $settings['metadesc_post'] : $settings['metadesc_page'];
+		$meta['description'] = self::choose_meta_description(
+			$this->get_post_meta( $object_id, 'description' ),
+			$this->get_post_meta( $object_id, 'quotable_answer' ),
+			$this->replace_vars( $template, $post )
+		);
 
 		$noindex  = $this->get_post_meta( $object_id, 'robots_noindex' );
 		$nofollow  = $this->get_post_meta( $object_id, 'robots_nofollow' );
@@ -631,13 +630,31 @@ class Mantis_SEO_Meta {
 	 * @return string Plain text.
 	 */
 	public static function resolve_post_meta_description( WP_Post $post ) {
-		$custom = self::get_post_meta( $post->ID, 'description' );
-		if ( ! empty( trim( (string) $custom ) ) ) {
-			return wp_strip_all_tags( $custom );
-		}
 		$settings = Mantis_SEO_Main::get_settings();
 		$template = 'post' === $post->post_type ? $settings['metadesc_post'] : $settings['metadesc_page'];
-		return wp_strip_all_tags( self::replace_vars_for_preview( $template, $post ) );
+		return self::choose_meta_description(
+			self::get_post_meta( $post->ID, 'description' ),
+			self::get_post_meta( $post->ID, 'quotable_answer' ),
+			self::replace_vars_for_preview( $template, $post )
+		);
+	}
+
+	/**
+	 * Meta description: custom SEO description, then the quotable answer, then the template.
+	 *
+	 * @param string $custom   SEO description override.
+	 * @param string $quotable Quotable answer.
+	 * @param string $template Resolved template.
+	 * @return string Plain text.
+	 */
+	public static function choose_meta_description( $custom, $quotable, $template ) {
+		foreach ( array( $custom, $quotable, $template ) as $candidate ) {
+			$candidate = trim( wp_strip_all_tags( (string) $candidate ) );
+			if ( '' !== $candidate ) {
+				return $candidate;
+			}
+		}
+		return '';
 	}
 
 	/**
