@@ -134,6 +134,7 @@ The plugin outputs a JSON-LD **`@graph`** with stable `@id` links where appropri
 - **WebSite** (optional **SearchAction** for site search)  
 - **WebPage** for the current document  
 - **Article** on singular **posts**  
+- **Person** for the author of a singular URL (display name, the profile Website, Biographical Info, and profile URLs from Users → Profile). The page and the article both point at that person.
 - **BreadcrumbList**  
 - **Organization** when organization fields are filled in schema settings (name, URL, logo, `sameAs`, plus description, `knowsAbout`, and a `ContactPoint` when those fields are set). The brand-facts wizard copies its summary, offers, key facts, and any email or phone in the contact line into these fields.
 - **FAQPage** or **QAPage** `mainEntity` when the post has question/answer pairs (SEO Settings → Schema). A default Web Page or an FAQ Page becomes `FAQPage` and lists every pair as a `Question` with `acceptedAnswer`. A Q&A Page keeps `QAPage` and uses the first pair. Other explicit page types are not changed.

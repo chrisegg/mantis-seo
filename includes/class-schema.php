@@ -362,7 +362,15 @@ class Mantis_SEO_Schema {
 			self::pairs_from_input( Mantis_SEO_Meta::get_post_meta( $post->ID, 'faq_items' ) )
 		);
 
+		$person = $this->author_person( (int) $post->post_author );
+		if ( $person ) {
+			$webpage['author'] = array( '@id' => $person['@id'] );
+		}
+
 		$nodes = array( $webpage );
+		if ( $person ) {
+			$nodes[] = $person;
+		}
 
 		if ( $emit_article ) {
 			$article_id = $url . '#article';
@@ -380,12 +388,8 @@ class Mantis_SEO_Schema {
 				$article['description'] = $description;
 			}
 
-			$author_id = (int) $post->post_author;
-			if ( $author_id ) {
-				$article['author'] = array(
-					'@type' => 'Person',
-					'name'  => get_the_author_meta( 'display_name', $author_id ),
-				);
+			if ( $person ) {
+				$article['author'] = array( '@id' => $person['@id'] );
 			}
 
 			$thumb = get_the_post_thumbnail_url( $post->ID, 'full' );
@@ -448,6 +452,111 @@ class Mantis_SEO_Schema {
 			'@id'             => $breadcrumb_id,
 			'itemListElement' => $items,
 		);
+	}
+
+	/**
+	 * Person node for the post author, or null when there is no name.
+	 *
+	 * Website and bio come from the WordPress profile. sameAs URLs come from
+	 * the Mantis profile field.
+	 *
+	 * @param int $author_id User ID.
+	 * @return array|null
+	 */
+	private function author_person( $author_id ) {
+		$author_id = (int) $author_id;
+		if ( $author_id <= 0 ) {
+			return null;
+		}
+		$same_as = get_user_meta( $author_id, 'mantis_author_same_as', true );
+		return self::person_node(
+			array(
+				'name'        => get_the_author_meta( 'display_name', $author_id ),
+				'url'         => get_the_author_meta( 'user_url', $author_id ),
+				'description' => get_the_author_meta( 'description', $author_id ),
+				'same_as'     => is_string( $same_as ) ? $same_as : '',
+				'id'          => get_author_posts_url( $author_id ) . '#person',
+			)
+		);
+	}
+
+	/**
+	 * Build a Person node from profile fields.
+	 *
+	 * @param array $profile name, url, description, same_as, id.
+	 * @return array|null
+	 */
+	public static function person_node( array $profile ) {
+		$name = self::plain_faq_text( isset( $profile['name'] ) ? $profile['name'] : '', 200 );
+		if ( '' === $name ) {
+			return null;
+		}
+		$person = array(
+			'@type' => 'Person',
+			'name'  => $name,
+		);
+		$id = isset( $profile['id'] ) ? trim( (string) $profile['id'] ) : '';
+		if ( '' !== $id ) {
+			$person['@id'] = $id;
+		}
+		$url = self::http_url( isset( $profile['url'] ) ? $profile['url'] : '' );
+		if ( '' !== $url ) {
+			$person['url'] = $url;
+		}
+		$bio = self::plain_faq_text( isset( $profile['description'] ) ? $profile['description'] : '', 300 );
+		if ( '' !== $bio ) {
+			$person['description'] = $bio;
+		}
+		$same = self::same_as_urls( isset( $profile['same_as'] ) ? $profile['same_as'] : '' );
+		if ( ! empty( $same ) ) {
+			$person['sameAs'] = $same;
+		}
+		return $person;
+	}
+
+	/**
+	 * http(s) URLs from a newline-separated list.
+	 *
+	 * @param string $text Raw profile text.
+	 * @return string[]
+	 */
+	public static function same_as_urls( $text ) {
+		$lines = preg_split( '/\r\n|\r|\n/', (string) $text );
+		if ( ! is_array( $lines ) ) {
+			return array();
+		}
+		$out = array();
+		foreach ( $lines as $line ) {
+			$url = self::http_url( $line );
+			if ( '' === $url || in_array( $url, $out, true ) ) {
+				continue;
+			}
+			$out[] = $url;
+			if ( count( $out ) >= 10 ) {
+				break;
+			}
+		}
+		return $out;
+	}
+
+	/**
+	 * Keep absolute http(s) URLs.
+	 *
+	 * @param mixed $url Raw URL.
+	 * @return string
+	 */
+	public static function http_url( $url ) {
+		$url = trim( (string) $url );
+		if ( function_exists( 'esc_url_raw' ) ) {
+			$url = esc_url_raw( $url );
+		}
+		if ( ! is_string( $url ) || '' === $url ) {
+			return '';
+		}
+		if ( ! preg_match( '#^https?://#i', $url ) ) {
+			return '';
+		}
+		return $url;
 	}
 
 	/**

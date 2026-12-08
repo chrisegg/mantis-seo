@@ -37,6 +37,10 @@ class Mantis_SEO_Metabox {
 		add_action( 'post_tag_edit_form_fields', array( $this, 'term_edit_fields' ), 10, 2 );
 		add_action( 'edit_post_tag', array( $this, 'save_term_meta' ), 10, 2 );
 		add_action( 'created_post_tag', array( $this, 'save_term_meta' ), 10, 2 );
+		add_action( 'show_user_profile', array( $this, 'render_author_profile' ) );
+		add_action( 'edit_user_profile', array( $this, 'render_author_profile' ) );
+		add_action( 'personal_options_update', array( $this, 'save_author_profile' ) );
+		add_action( 'edit_user_profile_update', array( $this, 'save_author_profile' ) );
 	}
 
 	/**
@@ -646,6 +650,55 @@ class Mantis_SEO_Metabox {
 			</td>
 		</tr>
 		<?php
+	}
+
+	/**
+	 * Author identity used in JSON-LD. Website and bio are the core profile fields.
+	 *
+	 * @param WP_User $user User being edited.
+	 */
+	public function render_author_profile( $user ) {
+		if ( ! $user instanceof WP_User || ! current_user_can( 'edit_user', $user->ID ) ) {
+			return;
+		}
+		$same_as = get_user_meta( $user->ID, 'mantis_author_same_as', true );
+		$same_as = is_string( $same_as ) ? $same_as : '';
+		wp_nonce_field( 'mantis_author_profile', 'mantis_author_same_as_nonce' );
+		?>
+		<h2><?php esc_html_e( 'Mantis SEO author', 'mantis-seo' ); ?></h2>
+		<p class="description"><?php esc_html_e( 'Article schema uses your display name, the Website field, and Biographical Info. Add profile URLs below so the Person node can include sameAs links.', 'mantis-seo' ); ?></p>
+		<table class="form-table" role="presentation">
+			<tr>
+				<th><label for="mantis_author_same_as"><?php esc_html_e( 'Profile URLs', 'mantis-seo' ); ?></label></th>
+				<td>
+					<textarea name="mantis_author_same_as" id="mantis_author_same_as" rows="4" class="large-text"><?php echo esc_textarea( $same_as ); ?></textarea>
+					<p class="description"><?php esc_html_e( 'One https URL per line (LinkedIn, a personal site, and so on).', 'mantis-seo' ); ?></p>
+				</td>
+			</tr>
+		</table>
+		<?php
+	}
+
+	/**
+	 * Save author sameAs URLs.
+	 *
+	 * @param int $user_id User ID.
+	 */
+	public function save_author_profile( $user_id ) {
+		$user_id = (int) $user_id;
+		if ( ! current_user_can( 'edit_user', $user_id ) ) {
+			return;
+		}
+		if ( ! isset( $_POST['mantis_author_same_as_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['mantis_author_same_as_nonce'] ) ), 'mantis_author_profile' ) ) {
+			return;
+		}
+		$raw  = isset( $_POST['mantis_author_same_as'] ) ? sanitize_textarea_field( wp_unslash( $_POST['mantis_author_same_as'] ) ) : '';
+		$urls = Mantis_SEO_Schema::same_as_urls( $raw );
+		if ( empty( $urls ) ) {
+			delete_user_meta( $user_id, 'mantis_author_same_as' );
+			return;
+		}
+		update_user_meta( $user_id, 'mantis_author_same_as', implode( "\n", $urls ) );
 	}
 
 	/**
