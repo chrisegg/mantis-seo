@@ -1082,6 +1082,11 @@ body.mantis-seo_page_mantis-redirects .mantis-seo-app .notice {
 	color: var(--mantis-accent);
 }
 
+.mantis-ai-page-pick-list .large-text {
+	width: 100%;
+	margin: 0 0 0.75rem;
+}
+
 #mantis-import-form {
 	display: flex;
 	align-items: center;
@@ -1895,6 +1900,35 @@ body.admin-bar .mantis-seo-slideout-panel-wrap {
 
 .mantis-seo-slideout .mantis-seo-metabox p {
 	margin-bottom: 1.25rem;
+}
+
+.mantis-faq-editor {
+	margin-top: 1.25rem;
+}
+
+.mantis-faq-row {
+	border: 1px solid var(--mantis-border, #dcdcde);
+	border-radius: 6px;
+	padding: 0.75rem;
+	margin-bottom: 0.75rem;
+}
+
+.mantis-faq-row label {
+	display: block;
+	margin: 0.5rem 0 0.25rem;
+}
+
+.mantis-faq-row label:first-child {
+	margin-top: 0;
+}
+
+.mantis-faq-row input,
+.mantis-faq-row textarea {
+	width: 100%;
+}
+
+.mantis-faq-remove {
+	margin-top: 0.5rem;
 }
 
 .mantis-seo-slideout .mantis-image-field-wrap {

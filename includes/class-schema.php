@@ -154,7 +154,117 @@ class Mantis_SEO_Schema {
 		if ( ! empty( $same_as ) ) {
 			$org['sameAs'] = $same_as;
 		}
+		return self::append_organization_facts( $org, $settings );
+	}
+
+	/**
+	 * Add description, topics, and a contact point from organization settings.
+	 *
+	 * @param array $org      Organization node.
+	 * @param array $settings Plugin settings.
+	 * @return array
+	 */
+	public static function append_organization_facts( array $org, array $settings ) {
+		$description = isset( $settings['schema_organization_description'] ) ? self::plain_faq_text( $settings['schema_organization_description'], 600 ) : '';
+		if ( '' !== $description ) {
+			$org['description'] = $description;
+		}
+
+		$topics = self::topics_from_lines( isset( $settings['schema_organization_knows_about'] ) ? $settings['schema_organization_knows_about'] : '' );
+		if ( ! empty( $topics ) ) {
+			$org['knowsAbout'] = $topics;
+		}
+
+		$email = self::clean_email( isset( $settings['schema_organization_email'] ) ? $settings['schema_organization_email'] : '' );
+		$phone = isset( $settings['schema_organization_phone'] ) ? self::clean_phone( $settings['schema_organization_phone'] ) : '';
+		if ( '' !== $email || '' !== $phone ) {
+			$point = array(
+				'@type'       => 'ContactPoint',
+				'contactType' => 'customer support',
+			);
+			if ( '' !== $email ) {
+				$point['email'] = $email;
+			}
+			if ( '' !== $phone ) {
+				$point['telephone'] = $phone;
+			}
+			$org['contactPoint'] = $point;
+		}
+
 		return $org;
+	}
+
+	/**
+	 * One topic per line, bullets stripped.
+	 *
+	 * @param string $text Raw textarea.
+	 * @return string[]
+	 */
+	public static function topics_from_lines( $text ) {
+		$lines = preg_split( '/\r\n|\r|\n/', (string) $text );
+		if ( ! is_array( $lines ) ) {
+			return array();
+		}
+		$out = array();
+		foreach ( $lines as $line ) {
+			$line = self::plain_faq_text( ltrim( (string) $line, "•\-*–— \t" ), 160 );
+			if ( '' === $line ) {
+				continue;
+			}
+			$out[] = $line;
+			if ( count( $out ) >= 20 ) {
+				break;
+			}
+		}
+		return $out;
+	}
+
+	/**
+	 * Pull an email and a phone number out of a free-text contact line.
+	 *
+	 * @param string $text Contact text.
+	 * @return array{email:string, phone:string}
+	 */
+	public static function contact_from_text( $text ) {
+		$text  = (string) $text;
+		$email = '';
+		if ( preg_match( '/[A-Z0-9._%+\-]+@[A-Z0-9.\-]+\.[A-Z]{2,}/i', $text, $match ) ) {
+			$email = self::clean_email( $match[0] );
+		}
+		$phone = '';
+		if ( preg_match( '/\+?[0-9][0-9().\-\s]{6,}[0-9]/', $text, $match ) ) {
+			$phone = self::clean_phone( $match[0] );
+		}
+		return array(
+			'email' => $email,
+			'phone' => $phone,
+		);
+	}
+
+	/**
+	 * @param mixed $email Raw email.
+	 * @return string
+	 */
+	public static function clean_email( $email ) {
+		$email = trim( (string) $email );
+		if ( function_exists( 'sanitize_email' ) ) {
+			return sanitize_email( $email );
+		}
+		$valid = filter_var( $email, FILTER_VALIDATE_EMAIL );
+		return is_string( $valid ) ? $valid : '';
+	}
+
+	/**
+	 * @param mixed $phone Raw phone.
+	 * @return string
+	 */
+	public static function clean_phone( $phone ) {
+		$phone = trim( (string) preg_replace( '/[^\d+.()\-\s]/', '', (string) $phone ) );
+		$phone = trim( (string) preg_replace( '/\s+/', ' ', $phone ) );
+		if ( function_exists( 'mb_substr' ) ) {
+			return mb_substr( $phone, 0, 40 );
+		}
+		return substr( $phone, 0, 40 );
 	}
 
 	/**
@@ -246,7 +356,21 @@ class Mantis_SEO_Schema {
 			$webpage['description'] = $description;
 		}
 
+		$webpage = self::apply_faq_to_webpage(
+			$webpage,
+			$page_atype,
+			self::pairs_from_input( Mantis_SEO_Meta::get_post_meta( $post->ID, 'faq_items' ) )
+		);
+
+		$person = $this->author_person( (int) $post->post_author );
+		if ( $person ) {
+			$webpage['author'] = array( '@id' => $person['@id'] );
+		}
+
 		$nodes = array( $webpage );
+		if ( $person ) {
+			$nodes[] = $person;
+		}
 
 		if ( $emit_article ) {
 			$article_id = $url . '#article';
@@ -264,12 +388,8 @@ class Mantis_SEO_Schema {
 				$article['description'] = $description;
 			}
 
-			$author_id = (int) $post->post_author;
-			if ( $author_id ) {
-				$article['author'] = array(
-					'@type' => 'Person',
-					'name'  => get_the_author_meta( 'display_name', $author_id ),
-				);
+			if ( $person ) {
+				$article['author'] = array( '@id' => $person['@id'] );
 			}
 
 			$thumb = get_the_post_thumbnail_url( $post->ID, 'full' );
@@ -332,5 +452,239 @@ class Mantis_SEO_Schema {
 			'@id'             => $breadcrumb_id,
 			'itemListElement' => $items,
 		);
+	}
+
+	/**
+	 * Person node for the post author, or null when there is no name.
+	 *
+	 * Website and bio come from the WordPress profile. sameAs URLs come from
+	 * the Mantis profile field.
+	 *
+	 * @param int $author_id User ID.
+	 * @return array|null
+	 */
+	private function author_person( $author_id ) {
+		$author_id = (int) $author_id;
+		if ( $author_id <= 0 ) {
+			return null;
+		}
+		$same_as = get_user_meta( $author_id, 'mantis_author_same_as', true );
+		return self::person_node(
+			array(
+				'name'        => get_the_author_meta( 'display_name', $author_id ),
+				'url'         => get_the_author_meta( 'user_url', $author_id ),
+				'description' => get_the_author_meta( 'description', $author_id ),
+				'same_as'     => is_string( $same_as ) ? $same_as : '',
+				'id'          => get_author_posts_url( $author_id ) . '#person',
+			)
+		);
+	}
+
+	/**
+	 * Build a Person node from profile fields.
+	 *
+	 * @param array $profile name, url, description, same_as, id.
+	 * @return array|null
+	 */
+	public static function person_node( array $profile ) {
+		$name = self::plain_faq_text( isset( $profile['name'] ) ? $profile['name'] : '', 200 );
+		if ( '' === $name ) {
+			return null;
+		}
+		$person = array(
+			'@type' => 'Person',
+			'name'  => $name,
+		);
+		$id = isset( $profile['id'] ) ? trim( (string) $profile['id'] ) : '';
+		if ( '' !== $id ) {
+			$person['@id'] = $id;
+		}
+		$url = self::http_url( isset( $profile['url'] ) ? $profile['url'] : '' );
+		if ( '' !== $url ) {
+			$person['url'] = $url;
+		}
+		$bio = self::plain_faq_text( isset( $profile['description'] ) ? $profile['description'] : '', 300 );
+		if ( '' !== $bio ) {
+			$person['description'] = $bio;
+		}
+		$same = self::same_as_urls( isset( $profile['same_as'] ) ? $profile['same_as'] : '' );
+		if ( ! empty( $same ) ) {
+			$person['sameAs'] = $same;
+		}
+		return $person;
+	}
+
+	/**
+	 * http(s) URLs from a newline-separated list.
+	 *
+	 * @param string $text Raw profile text.
+	 * @return string[]
+	 */
+	public static function same_as_urls( $text ) {
+		$lines = preg_split( '/\r\n|\r|\n/', (string) $text );
+		if ( ! is_array( $lines ) ) {
+			return array();
+		}
+		$out = array();
+		foreach ( $lines as $line ) {
+			$url = self::http_url( $line );
+			if ( '' === $url || in_array( $url, $out, true ) ) {
+				continue;
+			}
+			$out[] = $url;
+			if ( count( $out ) >= 10 ) {
+				break;
+			}
+		}
+		return $out;
+	}
+
+	/**
+	 * Keep absolute http(s) URLs.
+	 *
+	 * @param mixed $url Raw URL.
+	 * @return string
+	 */
+	public static function http_url( $url ) {
+		$url = trim( (string) $url );
+		if ( function_exists( 'esc_url_raw' ) ) {
+			$url = esc_url_raw( $url );
+		}
+		if ( ! is_string( $url ) || '' === $url ) {
+			return '';
+		}
+		if ( ! preg_match( '#^https?://#i', $url ) ) {
+			return '';
+		}
+		return $url;
+	}
+
+	/**
+	 * Maximum question/answer pairs stored on one URL.
+	 */
+	const FAQ_PAIR_LIMIT = 30;
+
+	/**
+	 * Normalize question/answer pairs from JSON, a list of rows, or empty input.
+	 *
+	 * @param mixed $value Raw meta, JSON string, or list of rows.
+	 * @return array<int, array{question:string, answer:string}>
+	 */
+	public static function pairs_from_input( $value ) {
+		if ( is_string( $value ) ) {
+			$trimmed = trim( $value );
+			if ( '' === $trimmed ) {
+				return array();
+			}
+			$decoded = json_decode( $trimmed, true );
+			$value   = is_array( $decoded ) ? $decoded : array();
+		}
+		if ( ! is_array( $value ) ) {
+			return array();
+		}
+
+		$out = array();
+		foreach ( $value as $item ) {
+			if ( ! is_array( $item ) ) {
+				continue;
+			}
+			$question = isset( $item['question'] ) ? self::plain_faq_text( $item['question'], 300 ) : '';
+			$answer   = isset( $item['answer'] ) ? self::plain_faq_text( $item['answer'], 2000 ) : '';
+			if ( '' === $question || '' === $answer ) {
+				continue;
+			}
+			$out[] = array(
+				'question' => $question,
+				'answer'   => $answer,
+			);
+			if ( count( $out ) >= self::FAQ_PAIR_LIMIT ) {
+				break;
+			}
+		}
+		return $out;
+	}
+
+	/**
+	 * REST and abilities sanitizer. Empty input is stored as an empty string.
+	 *
+	 * @param mixed $value Raw value.
+	 * @return string JSON array, or empty string when there are no pairs.
+	 */
+	public static function sanitize_faq_items( $value ) {
+		$pairs = self::pairs_from_input( $value );
+		if ( empty( $pairs ) ) {
+			return '';
+		}
+		$json = wp_json_encode( $pairs );
+		return is_string( $json ) ? $json : '';
+	}
+
+	/**
+	 * Attach Question / acceptedAnswer nodes when this URL should be an FAQ or Q&A page.
+	 *
+	 * Default WebPage and explicit FAQPage become FAQPage with every pair.
+	 * QAPage keeps that type and uses the first pair as its single main question.
+	 * Any other explicit page type is left unchanged.
+	 *
+	 * @param array  $webpage   WebPage node.
+	 * @param string $page_type Resolved page @type before FAQ promotion.
+	 * @param array  $pairs     Clean pairs.
+	 * @return array
+	 */
+	public static function apply_faq_to_webpage( array $webpage, $page_type, array $pairs ) {
+		$pairs = self::pairs_from_input( $pairs );
+		if ( empty( $pairs ) ) {
+			return $webpage;
+		}
+
+		$questions = array();
+		foreach ( $pairs as $pair ) {
+			$questions[] = array(
+				'@type'          => 'Question',
+				'name'           => $pair['question'],
+				'acceptedAnswer' => array(
+					'@type' => 'Answer',
+					'text'  => $pair['answer'],
+				),
+			);
+		}
+
+		if ( 'QAPage' === $page_type ) {
+			$webpage['mainEntity'] = $questions[0];
+			return $webpage;
+		}
+
+		if ( in_array( $page_type, array( 'FAQPage', 'WebPage' ), true ) ) {
+			$webpage['@type']      = 'FAQPage';
+			$webpage['mainEntity'] = $questions;
+		}
+
+		return $webpage;
+	}
+
+	/**
+	 * Collapse a question or answer to plain text.
+	 *
+	 * @param mixed $value Raw value.
+	 * @param int   $limit Max characters.
+	 * @return string
+	 */
+	private static function plain_faq_text( $value, $limit ) {
+		$text = is_string( $value ) ? $value : '';
+		if ( function_exists( 'wp_strip_all_tags' ) ) {
+			$text = wp_strip_all_tags( $text );
+		} else {
+			$text = strip_tags( $text );
+		}
+		$text = html_entity_decode( $text, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+		$text = preg_replace( '/\s+/u', ' ', $text );
+		$text = trim( (string) $text );
+		if ( '' === $text ) {
+			return '';
+		}
+		if ( function_exists( 'mb_substr' ) ) {
+			return mb_substr( $text, 0, $limit );
+		}
+		return substr( $text, 0, $limit );
 	}
 }

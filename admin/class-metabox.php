@@ -37,6 +37,10 @@ class Mantis_SEO_Metabox {
 		add_action( 'post_tag_edit_form_fields', array( $this, 'term_edit_fields' ), 10, 2 );
 		add_action( 'edit_post_tag', array( $this, 'save_term_meta' ), 10, 2 );
 		add_action( 'created_post_tag', array( $this, 'save_term_meta' ), 10, 2 );
+		add_action( 'show_user_profile', array( $this, 'render_author_profile' ) );
+		add_action( 'edit_user_profile', array( $this, 'render_author_profile' ) );
+		add_action( 'personal_options_update', array( $this, 'save_author_profile' ) );
+		add_action( 'edit_user_profile_update', array( $this, 'save_author_profile' ) );
 	}
 
 	/**
@@ -133,9 +137,10 @@ class Mantis_SEO_Metabox {
 		$first = true;
 		$seo_title           = Mantis_SEO_Meta::get_post_meta( $post->ID, 'title' );
 		$seo_desc            = Mantis_SEO_Meta::get_post_meta( $post->ID, 'description' );
+		$quotable_answer     = Mantis_SEO_Meta::get_post_meta( $post->ID, 'quotable_answer' );
 		$metadesc_template  = $this->get_effective_default_metadesc_template( $post->post_type );
 		$preview_title_raw = ! empty( trim( (string) $seo_title ) ) ? $seo_title : $title_template;
-		$preview_desc_raw  = ! empty( trim( (string) $seo_desc ) ) ? $seo_desc : $metadesc_template;
+		$preview_desc_raw  = Mantis_SEO_Meta::choose_meta_description( $seo_desc, $quotable_answer, $metadesc_template );
 		$preview_title = Mantis_SEO_Meta::replace_vars_for_preview( $preview_title_raw, $post );
 		$preview_desc  = Mantis_SEO_Meta::replace_vars_for_preview( $preview_desc_raw, $post );
 		$preview_url   = get_permalink( $post );
@@ -193,7 +198,7 @@ class Mantis_SEO_Metabox {
 					$type       = ( 'canonical' === $key || 'og_image' === $key || 'twitter_image' === $key ) ? 'url' : 'text';
 					$input_type = 'url' === $type ? 'url' : 'text';
 					$is_image   = ( 'og_image' === $key || 'twitter_image' === $key );
-					$is_desc    = ( 'description' === $key || false !== strpos( $key, '_description' ) );
+					$is_desc    = ( 'description' === $key || 'quotable_answer' === $key || false !== strpos( $key, '_description' ) );
 					$tag        = $is_desc ? 'textarea' : 'input';
 					$rows       = $is_desc ? 4 : 2;
 					$has_vars   = in_array( $key, array( 'title', 'description', 'og_title', 'og_description', 'twitter_title', 'twitter_description' ), true );
@@ -247,8 +252,14 @@ class Mantis_SEO_Metabox {
 					if ( $has_vars ) {
 						echo '</div></div>';
 					}
+					if ( 'quotable_answer' === $key ) {
+						echo '<span class="description">' . esc_html__( 'One or two sentences an answer engine can quote. Used as the meta description and schema description when Meta Description is empty, and as the llms.txt line when that page has no answer sentence of its own.', 'mantis-seo' ) . '</span>';
+					}
 					echo '</p>';
 				}
+			}
+			if ( 'schema' === $tab_id ) {
+				$this->render_faq_repeater( $post );
 			}
 			echo '</div></div>';
 		}
@@ -347,6 +358,7 @@ class Mantis_SEO_Metabox {
 				'focus_keyword'   => __( 'Focus Keyword', 'mantis-seo' ),
 				'title'           => __( 'SEO Title', 'mantis-seo' ),
 				'description'     => __( 'Meta Description', 'mantis-seo' ),
+				'quotable_answer' => __( 'Quotable answer', 'mantis-seo' ),
 				'canonical'       => __( 'Canonical URL', 'mantis-seo' ),
 				'robots_noindex'  => __( 'Noindex', 'mantis-seo' ),
 				'robots_nofollow' => __( 'Nofollow', 'mantis-seo' ),
@@ -400,6 +412,54 @@ class Mantis_SEO_Metabox {
 	}
 
 	/**
+	 * Question and answer rows for FAQPage / QAPage JSON-LD.
+	 *
+	 * @param WP_Post $post Post.
+	 */
+	private function render_faq_repeater( $post ) {
+		$pairs = Mantis_SEO_Schema::pairs_from_input( Mantis_SEO_Meta::get_post_meta( $post->ID, 'faq_items' ) );
+		if ( empty( $pairs ) ) {
+			$pairs = array(
+				array(
+					'question' => '',
+					'answer'   => '',
+				),
+			);
+		}
+
+		echo '<div class="mantis-faq-editor">';
+		echo '<p><strong>' . esc_html__( 'Questions and answers', 'mantis-seo' ) . '</strong></p>';
+		echo '<p class="description">' . esc_html__( 'Each pair is written into JSON-LD as a Question with an accepted answer. On a default Web Page or an FAQ Page, the page type becomes FAQ Page. On a Q&A Page, the first pair is the main question. Other page types are left unchanged.', 'mantis-seo' ) . '</p>';
+		echo '<input type="hidden" name="_mantis_faq_present" value="1" />';
+		echo '<div class="mantis-faq-list">';
+		foreach ( $pairs as $pair ) {
+			$this->render_faq_row( $pair['question'], $pair['answer'] );
+		}
+		echo '</div>';
+		echo '<p><button type="button" class="button mantis-faq-add">' . esc_html__( 'Add question', 'mantis-seo' ) . '</button></p>';
+		echo '<template class="mantis-faq-row-template">';
+		$this->render_faq_row( '', '' );
+		echo '</template>';
+		echo '</div>';
+	}
+
+	/**
+	 * One question/answer row.
+	 *
+	 * @param string $question Question text.
+	 * @param string $answer   Answer text.
+	 */
+	private function render_faq_row( $question, $answer ) {
+		echo '<div class="mantis-faq-row">';
+		echo '<label><strong>' . esc_html__( 'Question', 'mantis-seo' ) . '</strong></label>';
+		echo '<input type="text" class="large-text" name="_mantis_faq_question[]" value="' . esc_attr( $question ) . '" />';
+		echo '<label><strong>' . esc_html__( 'Answer', 'mantis-seo' ) . '</strong></label>';
+		echo '<textarea class="large-text" name="_mantis_faq_answer[]" rows="3">' . esc_textarea( $answer ) . '</textarea>';
+		echo '<button type="button" class="button-link mantis-faq-remove">' . esc_html__( 'Remove', 'mantis-seo' ) . '</button>';
+		echo '</div>';
+	}
+
+	/**
 	 * Persist SEO fields from POST (classic save or AJAX).
 	 *
 	 * @param int     $post_id       Post ID.
@@ -427,13 +487,13 @@ class Mantis_SEO_Metabox {
 		}
 
 		$fields = array(
-			'focus_keyword', 'title', 'description', 'canonical', 'og_title', 'og_description', 'og_image',
+			'focus_keyword', 'title', 'description', 'quotable_answer', 'canonical', 'og_title', 'og_description', 'og_image',
 			'twitter_title', 'twitter_description', 'twitter_image',
 		);
 		foreach ( $fields as $field ) {
 			$meta_key = self::META_PREFIX . $field;
 			if ( isset( $_POST[ $meta_key ] ) ) {
-				if ( in_array( $field, array( 'description', 'og_description', 'twitter_description' ), true ) ) {
+				if ( in_array( $field, array( 'description', 'quotable_answer', 'og_description', 'twitter_description' ), true ) ) {
 					$value = sanitize_textarea_field( wp_unslash( $_POST[ $meta_key ] ) );
 				} elseif ( 'canonical' === $field || strpos( $field, 'image' ) !== false ) {
 					$value = esc_url_raw( wp_unslash( $_POST[ $meta_key ] ) );
@@ -454,7 +514,33 @@ class Mantis_SEO_Metabox {
 						continue;
 					}
 				}
+				if ( 'quotable_answer' === $field && '' === trim( $value ) ) {
+					delete_post_meta( $post_id, $meta_key );
+					continue;
+				}
 				update_post_meta( $post_id, $meta_key, $value );
+			}
+		}
+
+		if ( isset( $_POST['_mantis_faq_present'] ) ) {
+			$questions = isset( $_POST['_mantis_faq_question'] ) ? wp_unslash( $_POST['_mantis_faq_question'] ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- pairs_from_input sanitizes each row.
+			$answers   = isset( $_POST['_mantis_faq_answer'] ) ? wp_unslash( $_POST['_mantis_faq_answer'] ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- pairs_from_input sanitizes each row.
+			$questions = is_array( $questions ) ? $questions : array();
+			$answers   = is_array( $answers ) ? $answers : array();
+			$items     = array();
+			$count     = max( count( $questions ), count( $answers ) );
+			for ( $i = 0; $i < $count; $i++ ) {
+				$items[] = array(
+					'question' => isset( $questions[ $i ] ) ? $questions[ $i ] : '',
+					'answer'   => isset( $answers[ $i ] ) ? $answers[ $i ] : '',
+				);
+			}
+			$clean    = Mantis_SEO_Schema::pairs_from_input( $items );
+			$meta_key = self::META_PREFIX . 'faq_items';
+			if ( empty( $clean ) ) {
+				delete_post_meta( $post_id, $meta_key );
+			} else {
+				update_post_meta( $post_id, $meta_key, wp_json_encode( $clean ) );
 			}
 		}
 
@@ -573,6 +659,55 @@ class Mantis_SEO_Metabox {
 			</td>
 		</tr>
 		<?php
+	}
+
+	/**
+	 * Author identity used in JSON-LD. Website and bio are the core profile fields.
+	 *
+	 * @param WP_User $user User being edited.
+	 */
+	public function render_author_profile( $user ) {
+		if ( ! $user instanceof WP_User || ! current_user_can( 'edit_user', $user->ID ) ) {
+			return;
+		}
+		$same_as = get_user_meta( $user->ID, 'mantis_author_same_as', true );
+		$same_as = is_string( $same_as ) ? $same_as : '';
+		wp_nonce_field( 'mantis_author_profile', 'mantis_author_same_as_nonce' );
+		?>
+		<h2><?php esc_html_e( 'Mantis SEO author', 'mantis-seo' ); ?></h2>
+		<p class="description"><?php esc_html_e( 'Article schema uses your display name, the Website field, and Biographical Info. Add profile URLs below so the Person node can include sameAs links.', 'mantis-seo' ); ?></p>
+		<table class="form-table" role="presentation">
+			<tr>
+				<th><label for="mantis_author_same_as"><?php esc_html_e( 'Profile URLs', 'mantis-seo' ); ?></label></th>
+				<td>
+					<textarea name="mantis_author_same_as" id="mantis_author_same_as" rows="4" class="large-text"><?php echo esc_textarea( $same_as ); ?></textarea>
+					<p class="description"><?php esc_html_e( 'One https URL per line (LinkedIn, a personal site, and so on).', 'mantis-seo' ); ?></p>
+				</td>
+			</tr>
+		</table>
+		<?php
+	}
+
+	/**
+	 * Save author sameAs URLs.
+	 *
+	 * @param int $user_id User ID.
+	 */
+	public function save_author_profile( $user_id ) {
+		$user_id = (int) $user_id;
+		if ( ! current_user_can( 'edit_user', $user_id ) ) {
+			return;
+		}
+		if ( ! isset( $_POST['mantis_author_same_as_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['mantis_author_same_as_nonce'] ) ), 'mantis_author_profile' ) ) {
+			return;
+		}
+		$raw  = isset( $_POST['mantis_author_same_as'] ) ? sanitize_textarea_field( wp_unslash( $_POST['mantis_author_same_as'] ) ) : '';
+		$urls = Mantis_SEO_Schema::same_as_urls( $raw );
+		if ( empty( $urls ) ) {
+			delete_user_meta( $user_id, 'mantis_author_same_as' );
+			return;
+		}
+		update_user_meta( $user_id, 'mantis_author_same_as', implode( "\n", $urls ) );
 	}
 
 	/**

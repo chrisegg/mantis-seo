@@ -647,13 +647,13 @@ class Mantis_SEO_Abilities {
 			$value = $this->sanitize_seo_field( $key, $raw, $definitions[ $key ] );
 			$meta_key = Mantis_SEO_Meta::META_PREFIX . $key;
 
-			if ( in_array( $key, array( 'title', 'description' ), true ) && '' === trim( (string) $value ) ) {
+			if ( in_array( $key, array( 'title', 'description', 'quotable_answer' ), true ) && '' === trim( (string) $value ) ) {
 				delete_post_meta( $post->ID, $meta_key );
 				$updated[] = $key;
 				continue;
 			}
 
-			if ( in_array( $key, array( 'schema_page_type', 'schema_article_type' ), true ) && '' === $value ) {
+			if ( in_array( $key, array( 'schema_page_type', 'schema_article_type', 'faq_items' ), true ) && '' === $value ) {
 				delete_post_meta( $post->ID, $meta_key );
 				$updated[] = $key;
 				continue;

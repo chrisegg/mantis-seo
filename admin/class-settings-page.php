@@ -376,6 +376,8 @@ class Mantis_SEO_Settings_Page {
 			'og_default_image', 'twitter_card_type',
 			'noindex_author', 'noindex_date', 'sitemap_enabled',
 			'schema_organization_name', 'schema_organization_url', 'schema_organization_logo',
+			'schema_organization_description', 'schema_organization_knows_about',
+			'schema_organization_email', 'schema_organization_phone',
 			'schema_same_as_facebook', 'schema_same_as_instagram', 'schema_same_as_x', 'schema_same_as_linkedin',
 		);
 
@@ -464,11 +466,14 @@ class Mantis_SEO_Settings_Page {
 			'twitter_card_type',
 			'google_verify', 'bing_verify',
 			'schema_organization_name',
+			'schema_organization_description',
+			'schema_organization_knows_about',
+			'schema_organization_phone',
 		);
 
 		foreach ( $text_fields as $field ) {
 			if ( isset( $input[ $field ] ) ) {
-				if ( in_array( $field, array( 'metadesc_home', 'metadesc_post', 'metadesc_page' ), true ) ) {
+				if ( in_array( $field, array( 'metadesc_home', 'metadesc_post', 'metadesc_page', 'schema_organization_description', 'schema_organization_knows_about' ), true ) ) {
 					$sanitized[ $field ] = sanitize_textarea_field( $input[ $field ] );
 				} else {
 					$sanitized[ $field ] = sanitize_text_field( $input[ $field ] );
@@ -489,6 +494,13 @@ class Mantis_SEO_Settings_Page {
 			if ( isset( $input[ $field ] ) ) {
 				$sanitized[ $field ] = esc_url_raw( $input[ $field ] );
 			}
+		}
+
+		if ( isset( $input['schema_organization_email'] ) ) {
+			$sanitized['schema_organization_email'] = Mantis_SEO_Schema::clean_email( $input['schema_organization_email'] );
+		}
+		if ( isset( $sanitized['schema_organization_phone'] ) ) {
+			$sanitized['schema_organization_phone'] = Mantis_SEO_Schema::clean_phone( $sanitized['schema_organization_phone'] );
 		}
 
 		if ( isset( $sanitized['twitter_card_type'] ) && ! in_array( $sanitized['twitter_card_type'], array( 'summary', 'summary_large_image' ), true ) ) {
@@ -556,6 +568,10 @@ class Mantis_SEO_Settings_Page {
 			// Checkbox group omitted when empty — treat as none selected.
 			$sanitized['ai_llms_page_ids'] = array();
 		}
+
+		$sanitized['ai_llms_page_notes'] = Mantis_SEO_Main::sanitize_llms_page_notes(
+			isset( $input['ai_llms_page_notes'] ) ? $input['ai_llms_page_notes'] : array()
+		);
 
 		if ( isset( $input['ai_bot_policies'] ) && is_array( $input['ai_bot_policies'] ) ) {
 			$sanitized['ai_bot_policies'] = Mantis_SEO_AI_Bots::sanitize_policies( $input['ai_bot_policies'] );
@@ -974,6 +990,28 @@ class Mantis_SEO_Settings_Page {
 								</td>
 							</tr>
 							<tr>
+								<th><label for="mantis_schema_org_description"><?php esc_html_e( 'Description', 'mantis-seo' ); ?></label></th>
+								<td>
+									<textarea id="mantis_schema_org_description" name="mantis_settings[schema_organization_description]" class="large-text" rows="3"><?php echo esc_textarea( $settings['schema_organization_description'] ?? '' ); ?></textarea>
+									<p class="description"><?php esc_html_e( 'One or two sentences an answer engine can quote about the organization. The brand-facts wizard fills this from “What you are”.', 'mantis-seo' ); ?></p>
+								</td>
+							</tr>
+							<tr>
+								<th><label for="mantis_schema_org_knows"><?php esc_html_e( 'Topics', 'mantis-seo' ); ?></label></th>
+								<td>
+									<textarea id="mantis_schema_org_knows" name="mantis_settings[schema_organization_knows_about]" class="large-text" rows="4"><?php echo esc_textarea( $settings['schema_organization_knows_about'] ?? '' ); ?></textarea>
+									<p class="description"><?php esc_html_e( 'One product, service, or fact per line. Written as schema.org knowsAbout. The brand-facts wizard fills this from offers and key facts.', 'mantis-seo' ); ?></p>
+								</td>
+							</tr>
+							<tr>
+								<th><label for="mantis_schema_org_email"><?php esc_html_e( 'Contact email', 'mantis-seo' ); ?></label></th>
+								<td><input type="email" id="mantis_schema_org_email" name="mantis_settings[schema_organization_email]" value="<?php echo esc_attr( $settings['schema_organization_email'] ?? '' ); ?>" class="large-text" /></td>
+							</tr>
+							<tr>
+								<th><label for="mantis_schema_org_phone"><?php esc_html_e( 'Contact phone', 'mantis-seo' ); ?></label></th>
+								<td><input type="text" id="mantis_schema_org_phone" name="mantis_settings[schema_organization_phone]" value="<?php echo esc_attr( $settings['schema_organization_phone'] ?? '' ); ?>" class="large-text" /></td>
+							</tr>
+							<tr>
 								<th><label><?php esc_html_e( 'Social Profiles', 'mantis-seo' ); ?></label></th>
 								<td>
 									<p class="description" style="margin-bottom:12px;"><?php esc_html_e( 'Same As (schema.org) – URLs where your organization appears on social platforms.', 'mantis-seo' ); ?></p>
@@ -1253,13 +1291,14 @@ class Mantis_SEO_Settings_Page {
 						</p>
 						<p>
 							<strong><?php esc_html_e( 'Priority pages in llms.txt', 'mantis-seo' ); ?></strong><br />
-							<span class="description"><?php esc_html_e( 'Homepage is always included. Select additional published pages (About, Pricing, FAQ, etc.).', 'mantis-seo' ); ?></span>
+							<span class="description"><?php esc_html_e( 'Homepage is always included. Select additional published pages. The sentence under a page is what llms.txt says that URL answers. Each line includes the date the page was last updated. Up to 10 recent posts are listed on their own.', 'mantis-seo' ); ?></span>
 						</p>
 						<ul class="mantis-sitemap-type-list mantis-ai-page-pick-list" role="list">
 							<?php foreach ( $pages as $page ) : ?>
 								<?php
-								$pid = (int) $page->ID;
-								$on  = in_array( $pid, array_map( 'absint', $llms_pages ), true );
+								$pid  = (int) $page->ID;
+								$on   = in_array( $pid, array_map( 'absint', $llms_pages ), true );
+								$note = ( isset( $settings['ai_llms_page_notes'][ $pid ] ) ) ? $settings['ai_llms_page_notes'][ $pid ] : '';
 								?>
 								<li class="mantis-sitemap-type-list__item">
 									<label class="mantis-toggle-row" for="mantis_ai_llms_page_<?php echo esc_attr( (string) $pid ); ?>">
@@ -1271,6 +1310,7 @@ class Mantis_SEO_Settings_Page {
 											<span class="mantis-toggle__track" aria-hidden="true"></span>
 										</span>
 									</label>
+									<input type="text" class="large-text" name="mantis_settings[ai_llms_page_notes][<?php echo esc_attr( (string) $pid ); ?>]" value="<?php echo esc_attr( $note ); ?>" placeholder="<?php esc_attr_e( 'What this page answers, in one sentence', 'mantis-seo' ); ?>" />
 								</li>
 							<?php endforeach; ?>
 							<?php if ( empty( $pages ) ) : ?>

@@ -138,6 +138,28 @@ class Mantis_SEO_AI_Page {
 		if ( empty( $settings['ai_llms_summary'] ) && $summary ) {
 			$settings['ai_llms_summary'] = $summary;
 		}
+
+		$settings['schema_organization_name']        = $brand;
+		$settings['schema_organization_description'] = $summary;
+		$topics = array_merge(
+			Mantis_SEO_Schema::topics_from_lines( $offers ),
+			Mantis_SEO_Schema::topics_from_lines( $facts )
+		);
+		$topics = array_values( array_unique( $topics ) );
+		if ( count( $topics ) > 20 ) {
+			$topics = array_slice( $topics, 0, 20 );
+		}
+		$settings['schema_organization_knows_about'] = implode( "\n", $topics );
+		if ( empty( $settings['schema_organization_url'] ) ) {
+			$settings['schema_organization_url'] = home_url( '/' );
+		}
+		$contact_bits = Mantis_SEO_Schema::contact_from_text( $contact );
+		if ( '' !== $contact_bits['email'] ) {
+			$settings['schema_organization_email'] = $contact_bits['email'];
+		}
+		if ( '' !== $contact_bits['phone'] ) {
+			$settings['schema_organization_phone'] = $contact_bits['phone'];
+		}
 		// Ensure AI page is listed among priority llms links.
 		$page_ids = isset( $settings['ai_llms_page_ids'] ) && is_array( $settings['ai_llms_page_ids'] )
 			? array_map( 'absint', $settings['ai_llms_page_ids'] )

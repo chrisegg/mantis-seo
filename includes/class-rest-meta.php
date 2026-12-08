@@ -43,6 +43,10 @@ class Mantis_SEO_Rest_Meta {
 				'description'       => __( 'Meta description', 'mantis-seo' ),
 				'sanitize_callback' => 'sanitize_textarea_field',
 			),
+			'quotable_answer'     => array(
+				'description'       => __( 'Quotable answer used when the meta description is empty', 'mantis-seo' ),
+				'sanitize_callback' => 'sanitize_textarea_field',
+			),
 			'canonical'           => array(
 				'description'       => __( 'Canonical URL', 'mantis-seo' ),
 				'sanitize_callback' => 'esc_url_raw',
@@ -86,6 +90,10 @@ class Mantis_SEO_Rest_Meta {
 			'schema_article_type' => array(
 				'description'       => __( 'Schema.org article @type (empty = default)', 'mantis-seo' ),
 				'sanitize_callback' => array( 'Mantis_SEO_Schema_Types', 'sanitize_article_type' ),
+			),
+			'faq_items'           => array(
+				'description'       => __( 'FAQ pairs as a JSON array of {question, answer}. Emitted as FAQPage or QAPage mainEntity.', 'mantis-seo' ),
+				'sanitize_callback' => array( 'Mantis_SEO_Schema', 'sanitize_faq_items' ),
 			),
 		);
 	}

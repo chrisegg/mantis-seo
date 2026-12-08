@@ -134,8 +134,10 @@ The plugin outputs a JSON-LD **`@graph`** with stable `@id` links where appropri
 - **WebSite** (optional **SearchAction** for site search)  
 - **WebPage** for the current document  
 - **Article** on singular **posts**  
+- **Person** for the author of a singular URL (display name, the profile Website, Biographical Info, and profile URLs from Users → Profile). The page and the article both point at that person.
 - **BreadcrumbList**  
-- **Organization** when organization fields are filled in schema settings  
+- **Organization** when organization fields are filled in schema settings (name, URL, logo, `sameAs`, plus description, `knowsAbout`, and a `ContactPoint` when those fields are set). The brand-facts wizard copies its summary, offers, key facts, and any email or phone in the contact line into these fields.
+- **FAQPage** or **QAPage** `mainEntity` when the post has question/answer pairs (SEO Settings → Schema). A default Web Page or an FAQ Page becomes `FAQPage` and lists every pair as a `Question` with `acceptedAnswer`. A Q&A Page keeps `QAPage` and uses the first pair. Other explicit page types are not changed.
 
 Open Graph may include `article:published_time` and `article:modified_time` on suitable singular URLs.
 
@@ -164,8 +166,10 @@ When enabled, Mantis serves:
 
 | URL | Role |
 |-----|------|
-| `/llms.txt` | Short curated Markdown map (site summary, brand-facts page, priority pages, optional extra links) |
-| `/llms-full.txt` | Optional longer Markdown dump of the facts page and selected priority pages |
+| `/llms.txt` | Short curated Markdown map (site summary, brand-facts page, priority pages, recent articles, optional extra links). Each link can include a one-line answer and an `Updated YYYY-MM-DD` date. |
+| `/llms-full.txt` | Optional longer Markdown dump of the facts page, selected priority pages, and the recent articles |
+
+The sentence under each priority page on the **AI / GEO** tab is that URL’s answer line. If it is empty, Mantis uses the page excerpt. Recent articles are published posts that are not already linked and are not marked noindex, capped at 10. The `mantis_llms_recent_posts_limit` filter accepts 0–20.
 
 `robots.txt` can include a comment pointing at `/llms.txt`. After enabling, save **Permalinks** once if the URLs 404.
 
@@ -270,6 +274,7 @@ Per-post SEO fields are registered with `show_in_rest` for every **public** post
 | `_mantis_focus_keyword` | Focus keyword |
 | `_mantis_title` | SEO title override (empty = use global template) |
 | `_mantis_description` | Meta description override (empty = use global template) |
+| `_mantis_quotable_answer` | Short answer used as the meta description and schema description when `_mantis_description` is empty. Also used as the `llms.txt` line when that URL has no answer sentence on the AI / GEO tab. |
 | `_mantis_canonical` | Canonical URL |
 | `_mantis_robots_noindex` | `"1"` = noindex, `"0"` = index |
 | `_mantis_robots_nofollow` | `"1"` = nofollow, `"0"` = follow |
@@ -281,6 +286,7 @@ Per-post SEO fields are registered with `show_in_rest` for every **public** post
 | `_mantis_twitter_image` | X image URL |
 | `_mantis_schema_page_type` | Schema.org page `@type` (empty = default; allowlisted values only) |
 | `_mantis_schema_article_type` | Schema.org article `@type` (empty = default; allowlisted values only) |
+| `_mantis_faq_items` | JSON array of `{"question","answer"}` objects. Empty clears the list. |
 
 Registration lives in `Mantis_SEO_Rest_Meta` (`includes/class-rest-meta.php`). Term SEO meta is **not** exposed via REST in this version.
 

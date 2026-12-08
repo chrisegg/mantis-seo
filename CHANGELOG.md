@@ -1,9 +1,14 @@
 # Changelog
 
-## Unreleased
+## 1.0.5
 
 ### Schema
 
+- **Questions and answers:** SEO Settings → Schema has a question and answer list. Those pairs are written into JSON-LD as `Question` / `acceptedAnswer`. A default page or an FAQ Page is output as `FAQPage`. A Q&A Page uses the first pair.
+- **Organization facts:** Schema settings include a description, a topic list (`knowsAbout`), a contact email, and a phone number. The brand-facts wizard copies its summary, offers, key facts, and any email or phone into those fields.
+- **Author:** Singular URLs include a Person node. It uses the user’s display name, Website, and Biographical Info, plus profile URLs saved on the user profile.
+- **llms.txt:** Each priority page has a one-line “what this page answers” field. Link lines include the date the page was last updated. Up to 10 recent posts are listed, and included in `llms-full.txt`.
+- **Quotable answer:** SEO Settings → Meta has a short answer. When the meta description is empty, that answer is the meta description and the schema description. `llms.txt` uses it when the page has no answer sentence of its own.
 - **Custom post types:** Schema defaults for a custom post type are no longer dropped when settings are read before that type is registered. Saved page type, article type, and article toggle stay in the cache and are applied once the type exists. Saving settings while a type is not registered yet keeps its stored row.
 
 ## 1.0.4

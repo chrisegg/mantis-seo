@@ -20,7 +20,7 @@
 
 ### Structured data (JSON-LD)
 
-- **`@graph`** output with linked `@id`s: **WebSite** (with `SearchAction`), **WebPage**, **Article** (for the `post` post type), **BreadcrumbList**, and optional **Organization** (name, URL, logo, `sameAs` social profiles).
+- **`@graph`** output with linked `@id`s: **WebSite** (with `SearchAction`), **WebPage**, **Article** (for the `post` post type), **BreadcrumbList**, and optional **Organization** (name, URL, logo, description, topics, contact point, `sameAs` social profiles).
 - **OG** `article:published_time` / `article:modified_time` on singular URLs where appropriate.
 
 ### XML sitemaps
@@ -31,7 +31,7 @@
 
 ### AI / GEO
 
-- **`/llms.txt`** curated Markdown map for AI assistants (optional **`/llms-full.txt`** dump).
+- **`/llms.txt`** curated Markdown map for AI assistants (optional **`/llms-full.txt`** dump), with a one-line answer and updated date per link, plus recent posts.
 - **AI crawler policies** in `robots.txt` (allow/block/inherit per bot: OpenAI, Anthropic, Perplexity, Google-Extended, and more).
 - **Brand facts wizard** creates a citation-ready page and links it first in `llms.txt`.
 

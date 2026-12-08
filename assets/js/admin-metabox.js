@@ -75,8 +75,16 @@
 		snippetTitle.textContent = titleResolved || '(No title)';
 
 		let descRaw = getMetaDescriptionTemplateRaw(root);
-		if (!descRaw && typeof mantisSeoMetabox !== 'undefined' && mantisSeoMetabox.defaultMetaDescriptionTemplate) {
-			descRaw = String(mantisSeoMetabox.defaultMetaDescriptionTemplate).trim();
+		const defaultDesc = (typeof mantisSeoMetabox !== 'undefined' && mantisSeoMetabox.defaultMetaDescriptionTemplate)
+			? String(mantisSeoMetabox.defaultMetaDescriptionTemplate).trim()
+			: '';
+		const quotableEl = root.querySelector('textarea[name="_mantis_quotable_answer"]');
+		const quotable = quotableEl ? quotableEl.value.trim() : '';
+		const descIsDefault = !descRaw || (defaultDesc && descRaw === defaultDesc);
+		if (descIsDefault && quotable) {
+			descRaw = quotable;
+		} else if (!descRaw && defaultDesc) {
+			descRaw = defaultDesc;
 		}
 		const descResolved = replaceVarsInString(descRaw || '', replaceVars);
 		snippetDesc.textContent = descResolved || '';
@@ -185,6 +193,7 @@
 
 		// Save SEO button (AJAX) – works in both Classic and Block editor.
 		bindSaveSeoButton(slideout);
+		bindFaqEditor(slideout);
 
 		// Sync slideout values into form on submit (slideout lives on body, outside form).
 		bindSubmitSync();
@@ -241,6 +250,32 @@
 	/**
 	 * Bind Save SEO button – saves meta via AJAX.
 	 */
+	function bindFaqEditor(slideout) {
+		const list = slideout.querySelector('.mantis-faq-list');
+		const add = slideout.querySelector('.mantis-faq-add');
+		const tpl = slideout.querySelector('.mantis-faq-row-template');
+		if (!list || !add || !tpl) return;
+
+		add.addEventListener('click', function () {
+			list.appendChild(tpl.content.cloneNode(true));
+		});
+
+		list.addEventListener('click', function (event) {
+			const btn = event.target.closest('.mantis-faq-remove');
+			if (!btn || !list.contains(btn)) return;
+			const row = btn.closest('.mantis-faq-row');
+			if (!row) return;
+			const rows = list.querySelectorAll('.mantis-faq-row');
+			if (rows.length <= 1) {
+				row.querySelectorAll('input, textarea').forEach(function (el) {
+					el.value = '';
+				});
+				return;
+			}
+			row.remove();
+		});
+	}
+
 	function bindSaveSeoButton(slideout) {
 		const btn = slideout.querySelector('.mantis-seo-save-btn');
 		const status = slideout.querySelector('.mantis-seo-save-status');
