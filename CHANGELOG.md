@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Schema
+
+- **Custom post types:** Schema defaults for a custom post type are no longer dropped when settings are read before that type is registered. Saved page type, article type, and article toggle stay in the cache and are applied once the type exists. Saving settings while a type is not registered yet keeps its stored row.
+
 ## 1.0.4
 
 ### robots.txt

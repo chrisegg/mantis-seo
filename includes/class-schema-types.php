@@ -138,7 +138,38 @@ class Mantis_SEO_Schema_Types {
 	}
 
 	/**
+	 * Sanitize stored rows without dropping post types that are not registered yet.
+	 *
+	 * get_settings() caches this map for the request. Filtering it to the post
+	 * types that exist at the first call throws away custom post type rows when
+	 * that call happens before those types are registered.
+	 *
+	 * @param mixed $saved Saved map.
+	 * @return array<string, array{page_type: string, article_type: string, article_enabled: bool}>
+	 */
+	public static function sanitize_saved_rows( $saved ) {
+		if ( ! is_array( $saved ) ) {
+			return array();
+		}
+		$out = array();
+		foreach ( $saved as $post_type => $row ) {
+			$post_type = sanitize_key( (string) $post_type );
+			if ( '' === $post_type || ! is_array( $row ) ) {
+				continue;
+			}
+			$out[ $post_type ] = array(
+				'page_type'       => self::sanitize_page_type( isset( $row['page_type'] ) ? (string) $row['page_type'] : '' ),
+				'article_type'    => self::sanitize_article_type( isset( $row['article_type'] ) ? (string) $row['article_type'] : '' ),
+				'article_enabled' => ( 'post' === $post_type ) ? true : ! empty( $row['article_enabled'] ),
+			);
+		}
+		return $out;
+	}
+
+	/**
 	 * Merge saved schema_type_defaults with builtins for all public post types.
+	 *
+	 * Call this when the value is used, not when settings are first loaded.
 	 *
 	 * @param array $saved Partial or full saved map post_type => row.
 	 * @return array<string, array{page_type: string, article_type: string, article_enabled: bool}>
@@ -170,29 +201,39 @@ class Mantis_SEO_Schema_Types {
 	/**
 	 * Sanitize schema_type_defaults from settings form input.
 	 *
-	 * @param mixed $input Raw POST fragment.
+	 * @param mixed $input             Raw POST fragment.
+	 * @param mixed $previously_saved Rows already stored, including types not registered on this request.
 	 * @return array<string, array{page_type: string, article_type: string, article_enabled: bool}>
 	 */
-	public static function sanitize_settings_input( $input ) {
+	public static function sanitize_settings_input( $input, $previously_saved = array() ) {
 		if ( ! is_array( $input ) ) {
-			return self::merge_settings_defaults( array() );
+			$input = array();
 		}
 		$public = get_post_types( array( 'public' => true ), 'names' );
-		$saved  = array();
+		if ( ! is_array( $public ) ) {
+			$public = array();
+		}
+		$saved = array();
 		foreach ( $public as $pt ) {
 			if ( ! isset( $input[ $pt ] ) || ! is_array( $input[ $pt ] ) ) {
 				continue;
 			}
-			$row = $input[ $pt ];
-			$page = self::sanitize_page_type( isset( $row['page_type'] ) ? (string) $row['page_type'] : '' );
-			$art  = self::sanitize_article_type( isset( $row['article_type'] ) ? (string) $row['article_type'] : '' );
+			$row          = $input[ $pt ];
+			$page         = self::sanitize_page_type( isset( $row['page_type'] ) ? (string) $row['page_type'] : '' );
+			$art          = self::sanitize_article_type( isset( $row['article_type'] ) ? (string) $row['article_type'] : '' );
 			$saved[ $pt ] = array(
 				'page_type'       => $page,
 				'article_type'    => $art,
 				'article_enabled' => ! empty( $row['article_enabled'] ),
 			);
 		}
-		return self::merge_settings_defaults( $saved );
+		$merged = self::merge_settings_defaults( $saved );
+		foreach ( self::sanitize_saved_rows( $previously_saved ) as $post_type => $row ) {
+			if ( ! in_array( $post_type, $public, true ) ) {
+				$merged[ $post_type ] = $row;
+			}
+		}
+		return $merged;
 	}
 
 	/**
