@@ -3,35 +3,87 @@
  * Modern, clean design system for settings and redirects pages.
  */
 
-/* Design tokens – light mode (default) */
+/*
+ * Design tokens – shared with mantiseo.com (theme `--ms-*` tokens).
+ * Light mode is the default; dark mode follows the site's dark sections.
+ */
+@font-face {
+	font-family: "Mantis Geist";
+	font-style: normal;
+	font-weight: 400 800;
+	font-display: swap;
+	src: url("../fonts/geist-latin.woff2") format("woff2");
+	unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+	font-family: "Mantis Geist";
+	font-style: normal;
+	font-weight: 400 800;
+	font-display: swap;
+	src: url("../fonts/geist-latin-ext.woff2") format("woff2");
+	unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
 :root {
+	--mantis-font: "Mantis Geist", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+	--mantis-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 	--mantis-accent: #8fd33c;
-	--mantis-accent-hover: #78b534;
-	--mantis-accent-muted: rgba(143, 211, 60, 0.14);
-	--mantis-bg: #f8fafc;
+	--mantis-accent-hover: #a3e052;
+	--mantis-accent-muted: rgba(143, 211, 60, 0.16);
+	--mantis-accent-text: #3d6b1f;
+	--mantis-accent-text-hover: #2a4c14;
+	--mantis-pill-bg: #eef7e2;
+	--mantis-pill-text: #2f5418;
+	--mantis-bg: #f5f6f2;
 	--mantis-card-bg: #ffffff;
-	--mantis-border: #e2e8f0;
-	--mantis-text: #1e293b;
-	--mantis-text-muted: #64748b;
-	--mantis-header-bg: #10151f;
-	--mantis-header-border: rgba(255, 255, 255, 0.1);
-	--mantis-radius: 8px;
-	--mantis-radius-sm: 6px;
-	--mantis-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
-	--mantis-shadow-md: 0 4px 12px rgba(0, 0, 0, 0.08);
-	--mantis-transition: 0.2s ease;
+	--mantis-border: #e3e5e8;
+	--mantis-border-soft: #eceef0;
+	--mantis-field-border: #d5d8dd;
+	--mantis-text: #15171c;
+	--mantis-text-muted: #4a4f59;
+	--mantis-text-subtle: #626873;
+	--mantis-header-bg: #ffffff;
+	--mantis-header-border: #eceef0;
+	--mantis-header-text: #15171c;
+	--mantis-button-bg: #15171c;
+	--mantis-button-text: #ffffff;
+	--mantis-button-hover: #2b2e36;
+	--mantis-toggle-off: #d5d8dd;
+	--mantis-toggle-knob: #ffffff;
+	--mantis-toggle-knob-on: #15171c;
+	--mantis-radius: 16px;
+	--mantis-radius-sm: 10px;
+	--mantis-shadow: 0 1px 2px rgba(21, 23, 28, 0.04);
+	--mantis-shadow-md: 0 16px 32px rgba(21, 23, 28, 0.08);
+	--mantis-transition: 0.15s ease;
 }
 
 /* Dark mode */
 .mantis-seo-app.mantis-seo-dark {
-	--mantis-bg: #10151f;
-	--mantis-card-bg: #181f2e;
-	--mantis-border: #2a3344;
-	--mantis-text: #f1f5f9;
-	--mantis-text-muted: #94a3b8;
-	--mantis-header-bg: #10151f;
-	--mantis-header-border: rgba(255, 255, 255, 0.1);
-	--mantis-accent-muted: rgba(143, 211, 60, 0.22);
+	--mantis-accent-muted: rgba(143, 211, 60, 0.18);
+	--mantis-accent-text: #b4e87a;
+	--mantis-accent-text-hover: #cdf2a3;
+	--mantis-pill-bg: #1c2416;
+	--mantis-pill-text: #b4e87a;
+	--mantis-bg: #15171c;
+	--mantis-card-bg: #22252c;
+	--mantis-border: #2e323a;
+	--mantis-border-soft: #2e323a;
+	--mantis-field-border: #3b4048;
+	--mantis-text: #ffffff;
+	--mantis-text-muted: #b9bdc5;
+	--mantis-text-subtle: #b9bdc5;
+	--mantis-header-bg: #15171c;
+	--mantis-header-border: #2e323a;
+	--mantis-header-text: #ffffff;
+	--mantis-button-bg: #8fd33c;
+	--mantis-button-text: #15171c;
+	--mantis-button-hover: #a3e052;
+	--mantis-toggle-off: #3b4048;
+	--mantis-toggle-knob: #ffffff;
+	--mantis-toggle-knob-on: #15171c;
+	--mantis-shadow: none;
 }
 
 /* ========== APP LAYOUT ========== */
@@ -54,7 +106,9 @@ body.mantis-seo_page_mantis-redirects .mantis-seo-app .notice {
 	min-height: 100vh;
 	display: flex;
 	flex-direction: column;
-	font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu, sans-serif;
+	font-family: var(--mantis-font);
+	color: var(--mantis-text);
+	-webkit-font-smoothing: antialiased;
 	/* Extend into WordPress admin padding to remove left margin */
 	margin-left: -20px;
 	margin-right: -20px;
@@ -66,11 +120,11 @@ body.mantis-seo_page_mantis-redirects .mantis-seo-app .notice {
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
-	padding: 1rem 1.5rem;
-	background: #10151f;
-	border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+	padding: 0.75rem 1.5rem;
+	background: var(--mantis-header-bg);
+	border-bottom: 1px solid var(--mantis-header-border);
 	flex-shrink: 0;
-	height: 34px;
+	min-height: 40px;
 }
 
 .mantis-seo-app-header-left {
@@ -79,52 +133,62 @@ body.mantis-seo_page_mantis-redirects .mantis-seo-app .notice {
 }
 
 .mantis-seo-logo {
-	display: flex;
+	display: inline-flex;
 	align-items: center;
+	gap: 10px;
 	text-decoration: none;
-	color: inherit;
+	color: var(--mantis-header-text);
 }
 
-.mantis-seo-logo-img {
-	height: auto;
-	width: auto;
-	max-width: 180px;
+.mantis-seo-logo:hover,
+.mantis-seo-logo:focus {
+	color: var(--mantis-header-text);
+}
+
+.mantis-seo-logo-mark {
+	width: 32px;
+	height: 32px;
+	border-radius: 8px;
 	display: block;
 }
 
-.mantis-seo-logo:hover .mantis-seo-logo-img {
-	opacity: 0.9;
+.mantis-seo-logo-word {
+	font-size: 20px;
+	font-weight: 800;
+	letter-spacing: -0.03em;
+	line-height: 1;
 }
 
-/* Header sits on #10151f in both themes — controls need contrast */
-.mantis-seo-app-header .mantis-seo-theme-toggle {
-	background: rgba(255, 255, 255, 0.06);
-	border-color: rgba(255, 255, 255, 0.14);
-	color: rgba(255, 255, 255, 0.82);
+.mantis-seo-logo-word span {
+	color: var(--mantis-accent-text);
 }
 
-.mantis-seo-app-header .mantis-seo-theme-toggle:hover {
+.mantis-seo-dark .mantis-seo-logo-word span {
 	color: var(--mantis-accent);
-	border-color: var(--mantis-accent);
-	background: var(--mantis-accent-muted);
 }
 
-.mantis-seo-app-header .mantis-seo-theme-toggle[aria-pressed="true"] {
-	color: var(--mantis-accent);
-	border-color: var(--mantis-accent);
-	background: var(--mantis-accent-muted);
+.mantis-seo-logo-version {
+	font-family: var(--mantis-mono);
+	font-size: 12px;
+	color: var(--mantis-text-subtle);
+	margin-left: 2px;
 }
 
+/* Header controls are round, outlined pills like the site's buttons. */
+.mantis-seo-app-header .mantis-seo-theme-toggle,
 .mantis-seo-app-header .mantis-seo-help-button {
-	background: rgba(255, 255, 255, 0.06);
-	border-color: rgba(255, 255, 255, 0.14);
-	color: rgba(255, 255, 255, 0.88);
+	background: transparent;
+	border-color: var(--mantis-border);
+	color: var(--mantis-header-text);
+	border-radius: 999px;
 }
 
-.mantis-seo-app-header .mantis-seo-help-button:hover {
-	color: var(--mantis-accent);
-	border-color: var(--mantis-accent);
-	background: var(--mantis-accent-muted);
+.mantis-seo-app-header .mantis-seo-theme-toggle:hover,
+.mantis-seo-app-header .mantis-seo-help-button:hover,
+.mantis-seo-app-header .mantis-seo-theme-toggle[aria-pressed="true"] {
+	color: var(--mantis-header-text);
+	border-color: var(--mantis-text);
+	background: transparent;
 }
 
 .mantis-seo-app-header-right {
@@ -149,12 +213,12 @@ body.mantis-seo_page_mantis-redirects .mantis-seo-app .notice {
 }
 
 .mantis-seo-theme-toggle:hover {
-	color: var(--mantis-accent);
+	color: var(--mantis-accent-text);
 	border-color: var(--mantis-accent);
 }
 
 .mantis-seo-theme-toggle[aria-pressed="true"] {
-	color: var(--mantis-accent);
+	color: var(--mantis-accent-text);
 	border-color: var(--mantis-accent);
 	background: var(--mantis-accent-muted);
 }
@@ -196,7 +260,7 @@ body.mantis-seo_page_mantis-redirects .mantis-seo-app .notice {
 }
 
 .mantis-seo-help-button:hover {
-	color: var(--mantis-accent);
+	color: var(--mantis-accent-text);
 	border-color: var(--mantis-accent);
 	background: var(--mantis-accent-muted);
 }
@@ -328,14 +392,17 @@ body.mantis-seo_page_mantis-redirects .mantis-seo-app .notice {
 	transition: color var(--mantis-transition), background var(--mantis-transition);
 }
 
-.mantis-settings-nav-item:hover {
+.mantis-settings-nav-item:hover,
+.mantis-settings-nav-item:focus {
 	color: var(--mantis-text);
-	background: var(--mantis-accent-muted);
+	background: var(--mantis-card-bg);
 }
 
 .mantis-settings-nav-item.mantis-settings-nav-active {
-	color: var(--mantis-accent);
-	background: var(--mantis-accent-muted);
+	color: var(--mantis-text);
+	font-weight: 600;
+	background: var(--mantis-card-bg);
+	box-shadow: inset 0 0 0 1px var(--mantis-border);
 }
 
 @media (max-width: 782px) {
@@ -446,8 +513,9 @@ body.mantis-seo_page_mantis-redirects .mantis-seo-app .notice {
 
 /* Section headers */
 .mantis-settings-body .mantis-tab-panel h2 {
-	font-size: 1rem;
-	font-weight: 600;
+	font-size: 1.125rem;
+	font-weight: 800;
+	letter-spacing: -0.02em;
 	color: var(--mantis-text);
 	margin: 0 0 1rem;
 	padding: 0 0 0.5rem;
@@ -524,7 +592,7 @@ body.mantis-seo_page_mantis-redirects .mantis-seo-app .notice {
 .mantis-settings-body select,
 .mantis-settings-body textarea {
 	padding: 0.5rem 0.75rem;
-	border: 1px solid var(--mantis-border);
+	border: 1px solid var(--mantis-field-border);
 	border-radius: var(--mantis-radius-sm);
 	font-size: 0.875rem;
 	background: var(--mantis-card-bg);
@@ -700,23 +768,62 @@ body.mantis-seo_page_mantis-redirects .mantis-seo-app .notice {
 	padding: 1.25rem 2rem;
 }
 
-.mantis-seo-settings .button-primary {
-	background: var(--mantis-accent);
-	border-color: var(--mantis-accent);
-	border-radius: var(--mantis-radius-sm);
-	padding: 0.5rem 1.25rem;
-	font-weight: 500;
-	transition: background var(--mantis-transition);
+.mantis-seo-app .button {
+	min-height: 40px;
+	padding: 0 1.125rem;
+	border-radius: 999px;
+	border: 1px solid var(--mantis-field-border);
+	background: var(--mantis-card-bg);
+	color: var(--mantis-text);
+	font-family: var(--mantis-font);
+	font-weight: 600;
+	line-height: 38px;
+	box-shadow: none;
+	text-shadow: none;
+	transition: background var(--mantis-transition), border-color var(--mantis-transition), color var(--mantis-transition);
 }
 
-.mantis-seo-settings .button-primary:hover {
-	background: var(--mantis-accent-hover);
-	border-color: var(--mantis-accent-hover);
+.mantis-seo-app .button:hover,
+.mantis-seo-app .button:focus {
+	border-color: var(--mantis-text);
+	background: var(--mantis-card-bg);
+	color: var(--mantis-text);
+	box-shadow: none;
 }
 
-.mantis-seo-settings .button {
-	border-radius: var(--mantis-radius-sm);
-	padding: 0.5rem 1rem;
+.mantis-seo-app .button-primary,
+.mantis-seo-app .button.button-primary {
+	background: var(--mantis-button-bg);
+	border-color: var(--mantis-button-bg);
+	color: var(--mantis-button-text);
+	padding: 0 1.5rem;
+}
+
+.mantis-seo-app .button-primary:hover,
+.mantis-seo-app .button-primary:focus,
+.mantis-seo-app .button.button-primary:hover,
+.mantis-seo-app .button.button-primary:focus {
+	background: var(--mantis-button-hover);
+	border-color: var(--mantis-button-hover);
+	color: var(--mantis-button-text);
+}
+
+.mantis-seo-app .button:focus-visible,
+.mantis-seo-app a:focus-visible,
+.mantis-seo-app button:focus-visible {
+	outline: 3px solid var(--mantis-accent);
+	outline-offset: 2px;
+	box-shadow: none;
+}
+
+.mantis-settings-body a:not(.button),
+.wrap.mantis-redirects a:not(.button):not(.page-numbers) {
+	color: var(--mantis-accent-text);
+}
+
+.mantis-settings-body a:not(.button):hover,
+.wrap.mantis-redirects a:not(.button):not(.page-numbers):hover {
+	color: var(--mantis-accent-text-hover);
 }
 
 /* Yoast migration notice */
@@ -912,8 +1019,9 @@ body.mantis-seo_page_mantis-redirects .mantis-seo-app .notice {
 }
 
 .mantis-settings-card__title {
-	font-size: 0.9375rem;
-	font-weight: 600;
+	font-size: 1rem;
+	font-weight: 700;
+	letter-spacing: -0.015em;
 	color: var(--mantis-text);
 	margin: 0 0 0.625rem;
 	padding: 0;
@@ -968,15 +1076,11 @@ body.mantis-seo_page_mantis-redirects .mantis-seo-app .notice {
 	display: block;
 	width: 100%;
 	height: 100%;
-	background: #cbd5e1;
+	background: var(--mantis-toggle-off);
 	border-radius: 999px;
 	transition: background var(--mantis-transition);
 	pointer-events: none;
 	position: relative;
-}
-
-.mantis-seo-dark .mantis-toggle__track {
-	background: #475569;
 }
 
 .mantis-toggle__track::after {
@@ -986,10 +1090,10 @@ body.mantis-seo_page_mantis-redirects .mantis-seo-app .notice {
 	height: 1.125rem;
 	top: 0.1875rem;
 	left: 0.1875rem;
-	background: #fff;
+	background: var(--mantis-toggle-knob);
 	border-radius: 50%;
 	box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
-	transition: transform var(--mantis-transition);
+	transition: transform var(--mantis-transition), background var(--mantis-transition);
 }
 
 .mantis-toggle__input:checked + .mantis-toggle__track {
@@ -998,6 +1102,8 @@ body.mantis-seo_page_mantis-redirects .mantis-seo-app .notice {
 
 .mantis-toggle__input:checked + .mantis-toggle__track::after {
 	transform: translateX(1.25rem);
+	background: var(--mantis-toggle-knob-on);
+	box-shadow: none;
 }
 
 /* Row: label left, toggle right */
@@ -1037,7 +1143,7 @@ body.mantis-seo_page_mantis-redirects .mantis-seo-app .notice {
 }
 
 .mantis-sitemap-view-link a {
-	color: var(--mantis-accent);
+	color: var(--mantis-accent-text);
 	text-decoration: none;
 	font-weight: 500;
 }
@@ -1079,7 +1185,7 @@ body.mantis-seo_page_mantis-redirects .mantis-seo-app .notice {
 }
 
 .mantis-sitemap-type-list .mantis-toggle-row:hover .mantis-toggle-row__label {
-	color: var(--mantis-accent);
+	color: var(--mantis-accent-text);
 }
 
 .mantis-ai-page-pick-list .large-text {
@@ -1227,19 +1333,6 @@ body.mantis-seo_page_mantis-redirects .mantis-seo-app .notice {
 	margin-right: 0.5rem;
 }
 
-.mantis-redirects .mantis-redirect-form .submit .button-primary {
-	background: var(--mantis-accent);
-	border-color: var(--mantis-accent);
-	border-radius: var(--mantis-radius-sm);
-	padding: 0.5rem 1.25rem;
-	font-weight: 500;
-}
-
-.mantis-redirects .mantis-redirect-form .submit .button-primary:hover {
-	background: var(--mantis-accent-hover);
-	border-color: var(--mantis-accent-hover);
-}
-
 /* Redirects list */
 .mantis-redirects-list {
 	margin-top: 1rem;
@@ -1281,24 +1374,6 @@ body.mantis-seo_page_mantis-redirects .mantis-seo-app .notice {
 
 .mantis-redirects-search .button {
 	margin: 0;
-	border-radius: var(--mantis-radius-sm);
-	font-weight: 500;
-}
-
-.mantis-redirects-search .button-primary {
-	background: var(--mantis-accent);
-	border-color: var(--mantis-accent);
-	color: #10151f;
-	text-shadow: none;
-	box-shadow: none;
-}
-
-.mantis-redirects-search .button-primary:hover,
-.mantis-redirects-search .button-primary:focus {
-	background: var(--mantis-accent-hover);
-	border-color: var(--mantis-accent-hover);
-	color: #10151f;
-	box-shadow: none;
 }
 
 /* Footer: count + pagination under the table */
@@ -1354,15 +1429,15 @@ body.mantis-seo_page_mantis-redirects .mantis-seo-app .notice {
 .mantis-redirects-pagination a.page-numbers:hover,
 .mantis-redirects-pagination a.page-numbers:focus {
 	border-color: var(--mantis-accent);
-	color: var(--mantis-accent);
+	color: var(--mantis-accent-text);
 	background: var(--mantis-accent-muted);
 	box-shadow: none;
 }
 
 .mantis-redirects-pagination .page-numbers.current {
-	background: var(--mantis-accent);
-	border-color: var(--mantis-accent);
-	color: #10151f;
+	background: var(--mantis-button-bg);
+	border-color: var(--mantis-button-bg);
+	color: var(--mantis-button-text);
 }
 
 .mantis-redirects-pagination .page-numbers.dots {
@@ -1455,7 +1530,7 @@ body.mantis-seo_page_mantis-redirects .mantis-seo-app .notice {
 }
 
 .mantis-redirects .wp-list-table td a:not(.button-link-delete) {
-	color: var(--mantis-accent);
+	color: var(--mantis-accent-text);
 	text-decoration: none;
 }
 
@@ -1509,11 +1584,12 @@ body.mantis-seo_page_mantis-redirects .mantis-seo-app .notice {
 /* Post editor: primary actions use plugin accent (not WP default blue) */
 .mantis-seo-metabox-trigger .mantis-seo-open-panel.button-primary,
 .mantis-seo-slideout-footer .mantis-seo-save-btn.button-primary {
-	background: var(--mantis-accent);
-	border-color: var(--mantis-accent);
-	border-radius: var(--mantis-radius-sm);
-	padding: 0.5rem 1.25rem;
-	font-weight: 500;
+	background: var(--mantis-button-bg);
+	border-color: var(--mantis-button-bg);
+	color: var(--mantis-button-text);
+	border-radius: 999px;
+	padding: 0.25rem 1.25rem;
+	font-weight: 600;
 	text-shadow: none;
 	box-shadow: none;
 	transition: background var(--mantis-transition), border-color var(--mantis-transition);
@@ -1523,10 +1599,10 @@ body.mantis-seo_page_mantis-redirects .mantis-seo-app .notice {
 .mantis-seo-slideout-footer .mantis-seo-save-btn.button-primary:hover,
 .mantis-seo-metabox-trigger .mantis-seo-open-panel.button-primary:focus,
 .mantis-seo-slideout-footer .mantis-seo-save-btn.button-primary:focus {
-	background: var(--mantis-accent-hover);
-	border-color: var(--mantis-accent-hover);
+	background: var(--mantis-button-hover);
+	border-color: var(--mantis-button-hover);
 	box-shadow: none;
-	color: #fff;
+	color: var(--mantis-button-text);
 }
 
 .mantis-seo-metabox-trigger .mantis-seo-open-panel.button-primary:focus-visible,
@@ -1624,7 +1700,7 @@ body.mantis-seo-panel-open .interface-complementary-area .components-panel__head
 }
 
 .mantis-seo-resize-tab:hover {
-	color: var(--mantis-accent);
+	color: var(--mantis-accent-text);
 	background: #ffffff;
 }
 
@@ -1687,13 +1763,13 @@ body.admin-bar .mantis-seo-slideout-panel-wrap {
 }
 
 .mantis-seo-pin-toggle:hover {
-	color: var(--mantis-accent);
+	color: var(--mantis-accent-text);
 	border-color: var(--mantis-accent);
 	background: var(--mantis-accent-muted);
 }
 
 .mantis-seo-pin-toggle[aria-pressed="true"] {
-	color: var(--mantis-accent);
+	color: var(--mantis-accent-text);
 	border-color: var(--mantis-accent);
 	background: var(--mantis-accent-muted);
 }
@@ -1784,7 +1860,7 @@ body.admin-bar .mantis-seo-slideout-panel-wrap {
 }
 
 .mantis-seo-tab.mantis-seo-tab-active {
-	color: var(--mantis-accent);
+	color: var(--mantis-accent-text);
 	border-bottom-color: var(--mantis-accent);
 }
 
@@ -2102,9 +2178,9 @@ body.admin-bar .mantis-seo-slideout-panel-wrap {
 	padding: 0.4rem 0.6rem;
 	width: 100%;
 	box-sizing: border-box;
-	border: 1px solid var(--mantis-border, #c3c4c7);
-	border-radius: var(--mantis-radius-sm, 4px);
-	background: var(--mantis-bg, #fff);
+	border: 1px solid var(--mantis-field-border, #d5d8dd);
+	border-radius: var(--mantis-radius-sm, 10px);
+	background: var(--mantis-card-bg, #fff);
 	font-size: 0.875rem;
 	line-height: 1.6;
 	color: var(--mantis-text, #1e1e1e);
@@ -2136,9 +2212,9 @@ body.admin-bar .mantis-seo-slideout-panel-wrap {
 	font-weight: 600;
 	line-height: 1.35;
 	vertical-align: baseline;
-	background: var(--mantis-accent-muted, rgba(143, 211, 60, 0.14));
-	color: var(--mantis-accent, #8fd33c);
-	border: 1px solid rgba(143, 211, 60, 0.35);
+	background: var(--mantis-pill-bg, #eef7e2);
+	color: var(--mantis-pill-text, #2f5418);
+	border: 0;
 	user-select: none;
 	cursor: default;
 }
@@ -2154,19 +2230,10 @@ body.admin-bar .mantis-seo-slideout-panel-wrap {
 	margin-top: 0.5rem;
 }
 .mantis-seo-settings .mantis-template-editor--settings {
-	background: #fff;
-	border-color: #8c8f94;
-	min-height: 36px;
+	min-height: 40px;
 }
 .mantis-seo-dark .mantis-seo-settings .mantis-template-editor--settings {
-	background: var(--mantis-panel, #1d2327);
-	border-color: var(--mantis-border, #3c434a);
-	color: var(--mantis-text, #f0f0f1);
-}
-.mantis-seo-dark .mantis-seo-settings .mantis-var-pill {
-	background: rgba(143, 211, 60, 0.14);
-	color: #c5e87a;
-	border-color: rgba(143, 211, 60, 0.4);
+	background: var(--mantis-bg);
 }
 
 /* Settings errors (WP settings_errors) */

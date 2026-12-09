@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Admin design
+
+- **New look:** The settings and Redirects screens use the same colors and type as mantiseo.com. Light mode has a white header, a warm band background, Geist type and pill buttons. Dark mode follows the site's dark sections. Links and active states use a readable deep green instead of the bright lime.
+- **Menu icon:** The admin menu and the post editor's SEO Settings button use a mantis glyph in place of the binoculars. The menu icon now takes on the admin color scheme.
+- **Fonts:** Geist (SIL Open Font License) ships with the plugin, about 46 KB, and loads only on Mantis SEO screens. If a host blocks the font file, the screens fall back to the system font.
+
 ## 1.0.5
 
 ### Schema

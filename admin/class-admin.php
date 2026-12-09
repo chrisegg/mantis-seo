@@ -113,9 +113,23 @@ class Mantis_SEO_Admin {
 			'manage_options',
 			'mantis-seo',
 			array( $this, 'render_settings_page' ),
-			MANTIS_SEO_URL . 'assets/images/mantis-menu-icon.svg',
+			self::menu_icon(),
 			30
 		);
+	}
+
+	/**
+	 * Admin menu icon as a base64 SVG data URI, so WordPress tints it to match the admin color scheme.
+	 *
+	 * @return string
+	 */
+	public static function menu_icon() {
+		$path = MANTIS_SEO_PATH . 'assets/images/mantis-menu-icon.svg';
+		if ( ! is_readable( $path ) ) {
+			return 'dashicons-search';
+		}
+		// phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- WordPress requires base64 SVG data URIs for menu icons.
+		return 'data:image/svg+xml;base64,' . base64_encode( (string) file_get_contents( $path ) );
 	}
 
 	/**
