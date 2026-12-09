@@ -292,6 +292,9 @@ class Mantis_SEO_LLMs_Txt {
 			? array_map( 'absint', $settings['ai_llms_page_ids'] )
 			: array();
 		$page_ids = array_filter( array_unique( $page_ids ) );
+		// The homepage is always the first line, and the AI facts page has its own section above; do not list either twice.
+		$ai_page_id = isset( $settings['ai_page_id'] ) ? absint( $settings['ai_page_id'] ) : 0;
+		$page_ids   = array_diff( $page_ids, array( $front_id, $ai_page_id ) );
 
 		$notes = isset( $settings['ai_llms_page_notes'] ) && is_array( $settings['ai_llms_page_notes'] )
 			? $settings['ai_llms_page_notes']
