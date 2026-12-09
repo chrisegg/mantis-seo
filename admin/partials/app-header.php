@@ -10,25 +10,27 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 // Data URI avoids a second HTTP request to wp-content/plugins/…, which many hosts block (403).
-$logo_path = MANTIS_SEO_PATH . 'assets/images/mantiseo-logo.png';
+$logo_path = MANTIS_SEO_PATH . 'assets/images/mantis-icon.png';
 $logo_src  = '';
 if ( is_readable( $logo_path ) ) {
 	$logo_src = 'data:image/png;base64,' . base64_encode( (string) file_get_contents( $logo_path ) );
 } else {
-	$logo_src = plugins_url( 'assets/images/mantiseo-logo.png', MANTIS_SEO_FILE );
+	$logo_src = plugins_url( 'assets/images/mantis-icon.png', MANTIS_SEO_FILE );
 }
 ?>
 <header class="mantis-seo-app-header">
 	<div class="mantis-seo-app-header-left">
-		<a href="<?php echo esc_url( admin_url( 'admin.php?page=mantis-seo' ) ); ?>" class="mantis-seo-logo">
+		<a href="<?php echo esc_url( admin_url( 'admin.php?page=mantis-seo' ) ); ?>" class="mantis-seo-logo" aria-label="<?php echo esc_attr__( 'Mantis SEO settings', 'mantis-seo' ); ?>">
 			<img
-				class="mantis-seo-logo-img"
+				class="mantis-seo-logo-mark"
 				src="<?php echo esc_attr( $logo_src ); ?>"
-				alt="<?php echo esc_attr__( 'Mantis SEO', 'mantis-seo' ); ?>"
-				width="96"
+				alt=""
+				width="32"
 				height="32"
 				decoding="async"
 			/>
+			<span class="mantis-seo-logo-word" aria-hidden="true">manti<span>seo</span></span>
+			<span class="mantis-seo-logo-version"><?php echo esc_html( MANTIS_SEO_VERSION ); ?></span>
 		</a>
 	</div>
 	<div class="mantis-seo-app-header-right">
