@@ -8,11 +8,10 @@
 - **Menu icon:** The admin menu and the post editor's SEO Settings button use a mantis glyph in place of the binoculars. The menu icon now takes on the admin color scheme.
 - **Fonts:** Geist (SIL Open Font License) ships with the plugin, about 46 KB, and loads only on Mantis SEO screens. If a host blocks the font file, the screens fall back to the system font.
 
-### Fixes and WordPress.org
+### Fixes
 
 - **Breadcrumb schema:** The static front page's BreadcrumbList has one item (Home) instead of listing Home twice.
 - **llms.txt:** The homepage and the brand facts page are no longer listed twice when they are also chosen as priority pages (the brand facts wizard adds its page to that list).
-- **WordPress.org:** Added `readme.txt`. The release workflow also builds `mantis-seo-wporg.zip`, which leaves out the GitHub updater and the `Update URI` header, as WordPress.org requires.
 
 ## 1.0.5
 
