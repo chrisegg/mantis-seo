@@ -28,9 +28,26 @@ jobs:
           (cd build && zip -rq ../mantis-seo.zip mantis-seo)
           unzip -l mantis-seo.zip | head -20
 
+      - name: Build WordPress.org zip (no GitHub updater)
+        run: |
+          rm -rf build-wporg && mkdir -p build-wporg
+          rsync -a \
+            --exclude='.git' \
+            --exclude='.github' \
+            --exclude='build' \
+            --exclude='build-wporg' \
+            --exclude='tests' \
+            --exclude='includes/class-mantis-seo-updater.php' \
+            ./ build-wporg/mantis-seo/
+          sed -i '/^ \* Update URI:/d' build-wporg/mantis-seo/mantis-seo.php
+          ! grep -q 'Update URI' build-wporg/mantis-seo/mantis-seo.php
+          (cd build-wporg && zip -rq ../mantis-seo-wporg.zip mantis-seo)
+
       - name: Upload to release
         uses: softprops/action-gh-release@v2
         with:
-          files: mantis-seo.zip
+          files: |
+            mantis-seo.zip
+            mantis-seo-wporg.zip
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

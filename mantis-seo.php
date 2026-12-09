@@ -37,8 +37,11 @@ function mantis_seo_load_textdomain() {
 }
 add_action( 'init', 'mantis_seo_load_textdomain' );
 
-require_once MANTIS_SEO_PATH . 'includes/class-mantis-seo-updater.php';
-add_action( 'plugins_loaded', array( 'Mantis_SEO_Updater', 'init' ), 5 );
+// GitHub release updater. The WordPress.org build leaves this file out (see .github/workflows/release-plugin.yml).
+if ( file_exists( MANTIS_SEO_PATH . 'includes/class-mantis-seo-updater.php' ) ) {
+	require_once MANTIS_SEO_PATH . 'includes/class-mantis-seo-updater.php';
+	add_action( 'plugins_loaded', array( 'Mantis_SEO_Updater', 'init' ), 5 );
+}
 
 /**
  * Main plugin bootstrap.

@@ -426,6 +426,15 @@ class Mantis_SEO_Schema {
 			),
 		);
 
+		// The front page is Home itself: one item, not "Home > Home".
+		if ( 'page' === $post->post_type && (int) get_option( 'page_on_front' ) === (int) $post->ID ) {
+			return array(
+				'@type'           => 'BreadcrumbList',
+				'@id'             => $breadcrumb_id,
+				'itemListElement' => $items,
+			);
+		}
+
 		$position = 2;
 		if ( 'page' === $post->post_type && $post->post_parent ) {
 			$ancestors = get_post_ancestors( $post->ID );

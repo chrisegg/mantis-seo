@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- **Breadcrumb schema:** The static front page's BreadcrumbList has one item (Home) instead of listing Home twice.
+- **llms.txt:** The homepage is no longer listed twice when it is also chosen as a priority page.
+- **WordPress.org:** Added `readme.txt`. The release workflow also builds `mantis-seo-wporg.zip`, which leaves out the GitHub updater and the `Update URI` header, as WordPress.org requires.
+
 ## 1.0.5
 
 ### Schema
