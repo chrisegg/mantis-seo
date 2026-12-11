@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.7
+
+### Fixes
+
+- **llms.txt:** Page titles and notes no longer show HTML entities. WordPress returns titles encoded, so a title like "Cost & Scholarships" printed as `Cost &#038; Scholarships`. Titles, notes, the summary and extra links are now decoded to plain text.
+
 ## 1.0.6
 
 ### Admin design
