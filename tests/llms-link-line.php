@@ -63,4 +63,10 @@ mantis_assert_same(
 	'missing date is omitted'
 );
 
+mantis_assert_same(
+	'- [Cost & Scholarships](https://example.com/tuition/): Tuition & fees Updated 2026-12-10.',
+	Mantis_SEO_LLMs_Txt::format_llms_link( 'Cost &#038; Scholarships', 'https://example.com/tuition/', 'Tuition &amp; fees', '2026-12-10' ),
+	'html entities are decoded'
+);
+
 fwrite( STDOUT, "all passed\n" );

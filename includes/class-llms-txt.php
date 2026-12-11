@@ -439,8 +439,8 @@ class Mantis_SEO_LLMs_Txt {
 	 * @return string
 	 */
 	public static function format_llms_link( $title, $url, $note, $updated = '' ) {
-		$title = trim( (string) preg_replace( '/\s+/u', ' ', wp_strip_all_tags( (string) $title ) ) );
-		$note  = trim( (string) preg_replace( '/\s+/u', ' ', wp_strip_all_tags( (string) $note ) ) );
+		$title = trim( (string) preg_replace( '/\s+/u', ' ', self::decode_entities( wp_strip_all_tags( (string) $title ) ) ) );
+		$note  = trim( (string) preg_replace( '/\s+/u', ' ', self::decode_entities( wp_strip_all_tags( (string) $note ) ) ) );
 		$url   = function_exists( 'esc_url_raw' ) ? esc_url_raw( $url ) : trim( (string) $url );
 		if ( preg_match( '/^(\d{4}-\d{2}-\d{2})/', (string) $updated, $match ) ) {
 			$note = trim( $note . ' Updated ' . $match[1] . '.' );
@@ -521,8 +521,21 @@ class Mantis_SEO_LLMs_Txt {
 	 * @return string
 	 */
 	private function plain_line( $text ) {
-		$text = wp_strip_all_tags( (string) $text );
+		$text = self::decode_entities( wp_strip_all_tags( (string) $text ) );
 		$text = preg_replace( '/\s+/', ' ', $text );
 		return trim( (string) $text );
+	}
+
+	/**
+	 * Decode HTML entities for plain-text output.
+	 *
+	 * WordPress titles come back encoded (get_the_title() turns & into &#038;),
+	 * and llms.txt is plain text, so entities would show literally.
+	 *
+	 * @param string $text Text.
+	 * @return string
+	 */
+	private static function decode_entities( $text ) {
+		return html_entity_decode( (string) $text, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
 	}
 }
