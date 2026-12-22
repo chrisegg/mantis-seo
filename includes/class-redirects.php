@@ -29,6 +29,15 @@ class Mantis_SEO_Redirects {
 	const TRANSIENT_REGEX_ROWS = 'mantis_seo_regex_redirects';
 
 	/**
+	 * Per-site option holding the name of this site's redirects table once it
+	 * exists. The name includes the site's prefix, so a value copied from
+	 * another site (cloning) does not count.
+	 *
+	 * @var string
+	 */
+	const OPTION_TABLE = 'mantis_seo_redirects_table';
+
+	/**
 	 * PCRE delimiter for regex redirects (literal `~` in a pattern must be written as \~).
 	 *
 	 * @var string
@@ -181,6 +190,43 @@ class Mantis_SEO_Redirects {
 
 		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
 		dbDelta( $sql );
+	}
+
+	/**
+	 * Create this site's redirects table if it has none.
+	 *
+	 * Activation runs once, on one site. On a multisite network the other
+	 * sites, and any site added later, get their table here instead.
+	 */
+	public static function maybe_create_table() {
+		if ( self::get_table_name() === get_option( self::OPTION_TABLE ) ) {
+			return;
+		}
+		if ( ! self::table_exists() ) {
+			// If the database refuses, wait before trying again.
+			if ( get_transient( self::OPTION_TABLE . '_retry' ) ) {
+				return;
+			}
+			self::create_table();
+			if ( ! self::table_exists() ) {
+				set_transient( self::OPTION_TABLE . '_retry', 1, HOUR_IN_SECONDS );
+				return;
+			}
+		}
+		update_option( self::OPTION_TABLE, self::get_table_name() );
+	}
+
+	/**
+	 * Whether this site's redirects table exists.
+	 *
+	 * @return bool
+	 */
+	private static function table_exists() {
+		global $wpdb;
+		$table = self::get_table_name();
+		$found = (string) $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $table ) ) );
+		// Some MySQL servers store table names in lowercase.
+		return 0 === strcasecmp( $table, $found );
 	}
 
 	/**

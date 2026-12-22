@@ -5,6 +5,7 @@
 ### Fixes
 
 - **llms.txt:** Page titles and notes no longer show HTML entities. WordPress returns titles encoded, so a title like "Cost & Scholarships" printed as `Cost &#038; Scholarships`. Titles, notes, the summary and extra links are now decoded to plain text.
+- **Redirects on multisite:** Every site on a network now gets its own redirects table. Network activation only created one for the main site, so redirects on the other sites could not be saved and each page load logged a database error. A missing table is created the next time the site loads.
 
 ## 1.0.6
 

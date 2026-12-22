@@ -57,6 +57,7 @@ class Mantis_SEO_Main {
 		$this->init_components();
 		// After plugins_loaded, $wp_rewrite does not exist yet (see wp-settings.php). Defer flush to init.
 		add_action( 'init', array( __CLASS__, 'maybe_flush_sitemap_rewrites' ), 0 );
+		add_action( 'init', array( 'Mantis_SEO_Redirects', 'maybe_create_table' ), 0 );
 	}
 
 	/**

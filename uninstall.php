@@ -24,3 +24,4 @@ $wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->termmeta} WHERE meta_key LIKE
 delete_option( 'mantis_settings' );
 delete_option( 'mantis_migrated_from_yoast' );
 delete_option( 'mantis_redirect_notice' );
+delete_option( 'mantis_seo_redirects_table' );
